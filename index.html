@@ -2,9 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#080d0b">
 <title>Felix Digital Clock</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080d0b'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%2320d6a3' stroke-width='4'/%3E%3Cpath d='M32 20v13l9 5' stroke='%2320d6a3' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700&family=Nunito:wght@300;400;500;600;700&family=Open+Sans:wght@300;400;500;600;700&family=Lato:wght@300;400;700&family=Playfair+Display:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&family=Manrope:wght@300;400;500;600;700&family=Raleway:wght@300;400;500;600;700&family=Oswald:wght@300;400;500;600;700&family=Bebas+Neue&family=Anton&family=Archivo+Black&family=Cormorant+Garamond:wght@300;400;500;600;700&family=Merriweather:wght@300;400;700&family=Libre+Baskerville:wght@400;700&family=IBM+Plex+Mono:wght@300;400;500;600&family=Fira+Code:wght@300;400;500;600&family=Space+Mono:wght@400;700&family=Orbitron:wght@400;500;600;700;800&family=Audiowide&family=Exo+2:wght@300;400;500;600;700&family=Rajdhani:wght@300;400;500;600;700&family=Sora:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -12,29 +13,98 @@
 :root{--bg:#080d0b;--fg:#20d6a3;--muted:#aabbb3;--panel:#111b17;--line:#263b31;--font:Inter,Arial,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--font);transition:background .25s,color .25s}
-body{display:flex;flex-direction:column}
-.toolbar{width:100%;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--panel);border-bottom:1px solid var(--line);z-index:5}
-.brand{font-size:17px;font-weight:700;white-space:nowrap}
-.controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-select,button{font-family:var(--font);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:13px}
-select{max-width:155px}
+body{display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+button,select{font-family:var(--font);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px}
 button{cursor:pointer}
-.fullbtn{background:var(--fg);color:var(--bg);font-weight:700;border:none;padding:11px 17px}
-.palette-wrap{position:relative;display:inline-flex;align-items:center}
-.palette-button{width:42px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:10px}
-.color-dot{width:19px;height:19px;border-radius:50%;background:var(--accent,#20d6a3);border:2px solid rgba(255,255,255,.7);box-shadow:0 0 0 1px rgba(0,0,0,.2)}
-.palette{position:absolute;right:0;top:calc(100% + 9px);z-index:20;display:none;grid-template-columns:repeat(4,34px);gap:9px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.28)}
-.palette.open{display:grid}
-.swatch{width:34px;height:34px;padding:0;border:2px solid rgba(255,255,255,.45);border-radius:50%;background:var(--swatch);}
-.swatch.active{outline:2px solid var(--fg);outline-offset:3px}
-.swatch:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
-.stage{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center}
-.clock{width:100%;display:flex;justify-content:center;align-items:center;white-space:nowrap}
-.time{font-family:var(--font);font-weight:400;font-size:clamp(55px,15vw,200px);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
-.period{color:var(--muted);font-size:clamp(18px,3vw,42px);font-weight:400;margin-left:2vw;align-self:flex-end;margin-bottom:2vh}
-.date{margin-top:4vh;color:var(--muted);font-size:clamp(15px,2.2vw,29px);font-weight:400;text-align:center;letter-spacing:.5px}
-.author{margin-top:24px;font-size:13px;color:var(--muted);opacity:.75;letter-spacing:1px;font-weight:400}
-.extra{margin-top:12px;font-size:11px;color:var(--muted);opacity:.55;letter-spacing:2px}
+button:hover{filter:brightness(1.12)}
+select{appearance:auto}
+.toolbar{width:100%;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:16px;font-weight:700;letter-spacing:.08em;white-space:nowrap;opacity:.9}
+.hdr-actions{display:flex;gap:8px;align-items:center}
+.fullbtn{background:var(--fg);color:var(--bg);font-weight:700;border:none;padding:11px 16px}
+.ghost{background:transparent}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2vh;padding:0 4vw 3vh;width:100%}
+.clock{display:flex;align-items:flex-end;justify-content:center;white-space:nowrap}
+.time{display:inline-flex;align-items:baseline;justify-content:center;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:400;line-height:1;letter-spacing:-.045em;font-size:160px}
+.slot{display:inline-grid;position:relative}
+.slot .d{grid-area:1/1;display:block}
+.sep{display:inline-block;opacity:.95;transform:translateY(-.03em)}
+.period{color:var(--muted);font-size:clamp(18px,3vw,42px);font-weight:400;margin-left:2vw;align-self:flex-end;margin-bottom:1.6vh}
+.date{margin-top:2vh;color:var(--muted);font-size:clamp(15px,2.2vw,29px);font-weight:400;text-align:center;letter-spacing:.5px}
+.meta{color:var(--muted);font-size:clamp(11px,1.5vw,17px);opacity:.75;letter-spacing:.06em;text-align:center;max-width:92vw}
+.daybar{width:min(62vw,520px);height:4px;border-radius:99px;background:var(--line);overflow:hidden;opacity:.9}
+.daybar i{display:block;height:100%;width:0;background:var(--fg);transition:width .6s linear}
+.countdown{color:var(--muted);font-size:clamp(11px,1.5vw,17px);opacity:.7;letter-spacing:.05em;text-align:center}
+.author{margin-top:12px;font-size:13px;color:var(--muted);opacity:.75;letter-spacing:1px}
+.extra{margin-top:6px;font-size:11px;color:var(--muted);opacity:.5;letter-spacing:2px}
+.hint{margin-top:10px;font-size:11px;color:var(--muted);opacity:.35;letter-spacing:.12em}
+body.fullscreen .toolbar{display:none}
+body.fullscreen .meta,body.fullscreen .author,body.fullscreen .extra,body.fullscreen .hint{opacity:.35}
+body.fullscreen .stage{gap:3vh}
+
+/* ---- digit transitions ---- */
+.time{--in:fx-in-blur;--out:fx-out-blur}
+.time[data-anim="fade"]{--in:fx-in-fade;--out:fx-out-fade}
+.time[data-anim="slide"]{--in:fx-in-slide;--out:fx-out-slide}
+.time[data-anim="flip"]{--in:fx-in-flip;--out:fx-out-flip}
+.time[data-anim="scale"]{--in:fx-in-scale;--out:fx-out-scale}
+.time[data-anim="none"]{--in:none;--out:none}
+.slot .in{animation:var(--in) .5s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity,filter}
+.slot .out{animation:var(--out) .5s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity,filter}
+@keyframes fx-in-blur{from{opacity:0;filter:blur(14px);transform:translateY(.30em) scale(1.04)}to{opacity:1;filter:blur(0);transform:none}}
+@keyframes fx-out-blur{from{opacity:1;filter:blur(0);transform:none}to{opacity:0;filter:blur(14px);transform:translateY(-.30em) scale(.97)}}
+@keyframes fx-in-fade{from{opacity:0}to{opacity:1}}
+@keyframes fx-out-fade{from{opacity:1}to{opacity:0}}
+@keyframes fx-in-slide{from{opacity:0;transform:translateY(.78em)}to{opacity:1;transform:none}}
+@keyframes fx-out-slide{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-.78em)}}
+@keyframes fx-in-flip{from{opacity:.2;transform:rotateX(-92deg);transform-origin:50% 100%}to{opacity:1;transform:none;transform-origin:50% 100%}}
+@keyframes fx-out-flip{from{opacity:1;transform:none;transform-origin:50% 100%}to{opacity:0;transform:rotateX(92deg);transform-origin:50% 100%}}
+@keyframes fx-in-scale{from{opacity:0;transform:scale(1.55)}to{opacity:1;transform:none}}
+@keyframes fx-out-scale{from{opacity:1}to{opacity:0;transform:scale(.65)}}
+
+/* ---- settings panel ---- */
+.panel{position:fixed;top:58px;right:12px;width:min(420px,calc(100vw - 24px));max-height:min(76vh,720px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;z-index:20;display:none;box-shadow:0 20px 60px rgba(0,0,0,.45);color:var(--fg)}
+.panel.open{display:block}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.panel-head strong{font-size:15px;letter-spacing:.05em}
+.field{margin:10px 0}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;letter-spacing:.04em}
+.field select,.field input[type=text]{width:100%}
+.row3{display:flex;gap:8px}
+.row3 .field{flex:1;min-width:0}
+.row3 select{width:100%;padding:8px 6px;font-size:12px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.swatch{width:28px;height:28px;border-radius:8px;border:2px solid transparent;padding:0;background:var(--sw);position:relative}
+.swatch.auto{background:linear-gradient(135deg,var(--line),var(--panel));display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
+.swatch.active{border-color:var(--fg);box-shadow:0 0 0 2px rgba(255,255,255,.12)}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.toggle-row input{width:18px;height:18px;accent-color:var(--fg)}
+.preview-row{display:flex;gap:8px;flex-wrap:wrap}
+.preview-row button{flex:1;min-width:80px;font-size:12px;padding:8px 6px}
+.sync-row{display:flex;gap:10px;align-items:center}
+.sync-row span{font-size:12px;color:var(--muted);opacity:.8}
+.device-info{font-size:11px;color:var(--muted);opacity:.6;margin-top:10px;line-height:1.6}
+
+/* ---- celebration ---- */
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;display:none}
+.banner{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:6;pointer-events:none;opacity:0;transform:scale(.94);transition:opacity .5s,transform .6s;text-align:center;padding:0 6vw;backdrop-filter:blur(2px)}
+.banner.show{opacity:1;transform:scale(1)}
+.banner-main{font-size:clamp(36px,10vw,150px);font-weight:600;letter-spacing:.02em;line-height:1.05;text-shadow:0 0 70px var(--fg)}
+.banner-sub{font-size:clamp(12px,2.4vw,26px);letter-spacing:.32em;color:var(--muted)}
+
+/* ---- device adaptations ---- */
+body[data-device="phone"] .brand{font-size:14px}
+body[data-device="phone"] .toolbar{padding:10px 12px}
+body[data-device="phone"] .ghost{padding:8px 10px;font-size:12px}
+body[data-device="phone"] .fullbtn{padding:9px 12px;font-size:12px}
+body[data-device="phone"] .date{letter-spacing:.2px}
+body[data-device="phone"] .daybar{width:78vw}
+body[data-device="phone"] .countdown{max-width:90vw}
+body[data-device="phone"] .hint{display:none}
+body[data-device="tablet"] .daybar{width:60vw}
+@media(max-width:420px){.brand{letter-spacing:0}.extra{letter-spacing:1px}}
+
+/* ---- themes (same as before) ---- */
 body[data-theme="amoled"]{--bg:#000;--fg:#20d6a3;--muted:#aabbb3;--panel:#090e0c;--line:#202c27}
 body[data-theme="cyber"]{--bg:#10091d;--fg:#00eaff;--muted:#e7a5ff;--panel:#1b102b;--line:#59346c}
 body[data-theme="ocean"]{--bg:#071b2d;--fg:#65caff;--muted:#a9d7ed;--panel:#102a40;--line:#31536c}
@@ -50,119 +120,459 @@ body[data-theme="material"]{--bg:#202127;--fg:#d0bcff;--muted:#cac4d0;--panel:#3
 body[data-theme="champagne"]{--bg:#191711;--fg:#e7c98b;--muted:#d2c5a9;--panel:#29251b;--line:#65583b}
 body[data-theme="mono"]{--bg:#101010;--fg:#f3f3f3;--muted:#999;--panel:#1d1d1d;--line:#444}
 body[data-theme="pink"]{--bg:#190b1c;--fg:#ff65dc;--muted:#e7b4df;--panel:#29152e;--line:#663d69}
-body.fullscreen .toolbar{display:none}
-body.fullscreen .stage{width:100vw;height:100vh}
-body.fullscreen .time{font-size:clamp(55px,16vw,230px)}
-@media(max-width:600px){.toolbar{justify-content:center}.controls{justify-content:center}}
 </style>
 </head>
-<body data-theme="amoled">
+<body data-theme="amoled" data-device="desktop">
 <header class="toolbar">
- <div class="brand">◷ FELIX CLOCK</div>
- <div class="controls">
-  <select id="theme" aria-label="主题">
-   <option value="amoled">AMOLED 极简</option><option value="cyber">Cyberpunk 赛博</option><option value="ocean">Ocean 海洋</option><option value="retro">Retro 复古</option><option value="lavender">Lavender 薰衣草</option><option value="paper">Paper 纸张</option><option value="clean">Clean 极简白</option><option value="glass">Glass 玻璃科技</option><option value="forest">Forest 森林</option><option value="rose">Rose 玫瑰</option><option value="midnight">Midnight 午夜蓝</option><option value="material">Material You</option><option value="champagne">Champagne 香槟金</option><option value="mono">Monochrome 黑白</option><option value="pink">Neon Pink 霓虹粉</option>
-  </select>
-  <select id="font" aria-label="字体">
-   <optgroup label="现代无衬线"><option value="Inter">Inter · 简洁现代</option><option value="Roboto">Roboto · Android 风格</option><option value="Montserrat">Montserrat · 几何</option><option value="Poppins">Poppins · 圆润</option><option value="Outfit">Outfit · 时尚</option><option value="Nunito">Nunito · 柔和</option><option value="DM Sans">DM Sans · 清爽</option><option value="Manrope">Manrope · 精致</option><option value="Raleway">Raleway · 优雅</option><option value="Sora">Sora · 科技</option><option value="Plus Jakarta Sans">Plus Jakarta Sans · 现代</option></optgroup>
-   <optgroup label="窄体 / 海报"><option value="Oswald">Oswald · 窄体</option><option value="Bebas Neue">Bebas Neue · 海报数字</option><option value="Anton">Anton · 粗标题</option><option value="Archivo Black">Archivo Black · 超粗体</option><option value="Rajdhani">Rajdhani · 机械窄体</option></optgroup>
-   <optgroup label="衬线 / 文艺"><option value="Playfair Display">Playfair Display · 高对比衬线</option><option value="Cormorant Garamond">Cormorant Garamond · 古典</option><option value="Merriweather">Merriweather · 阅读</option><option value="Libre Baskerville">Libre Baskerville · 传统</option></optgroup>
-   <optgroup label="等宽 / 数码"><option value="JetBrains Mono">JetBrains Mono · 编程</option><option value="IBM Plex Mono">IBM Plex Mono · 工业</option><option value="Fira Code">Fira Code · 代码</option><option value="Space Mono">Space Mono · 复古数码</option><option value="Orbitron">Orbitron · 未来科技</option><option value="Audiowide">Audiowide · 科幻</option><option value="Exo 2">Exo 2 · 科技几何</option></optgroup>
-   <option value="system">系统默认</option>
-  </select>
-  <select id="format" aria-label="时间格式"><option value="24">24 小时制</option><option value="12">12 小时制</option></select>
-  <select id="seconds" aria-label="秒数"><option value="yes">显示秒</option><option value="no">隐藏秒</option></select>
-  <select id="dateformat" aria-label="日期格式"><option value="en">英文日期</option><option value="zh">中文日期</option><option value="full">完整英文日期</option></select>
-  <div class="palette-wrap">
-   <button class="palette-button" id="paletteToggle" type="button" title="切换时钟颜色" aria-label="切换时钟颜色">
-    <span class="color-dot" id="colorDot"></span>
-   </button>
-   <div class="palette" id="palette" aria-label="时钟配色">
-    <button class="swatch active" type="button" style="--swatch:#20d6a3" data-color="#20d6a3" title="青绿"></button>
-    <button class="swatch" type="button" style="--swatch:#62d8ff" data-color="#62d8ff" title="冰蓝"></button>
-    <button class="swatch" type="button" style="--swatch:#9b8cff" data-color="#9b8cff" title="薰衣草紫"></button>
-    <button class="swatch" type="button" style="--swatch:#ff83b7" data-color="#ff83b7" title="玫瑰粉"></button>
-    <button class="swatch" type="button" style="--swatch:#ffc46b" data-color="#ffc46b" title="香槟金"></button>
-    <button class="swatch" type="button" style="--swatch:#f4f4f4" data-color="#f4f4f4" title="纯白"></button>
-    <button class="swatch" type="button" style="--swatch:#a8e66b" data-color="#a8e66b" title="荧光绿"></button>
-    <button class="swatch" type="button" style="--swatch:#ff765f" data-color="#ff765f" title="珊瑚橙"></button>
-    <button class="swatch" type="button" style="--swatch:#ff4f6d" data-color="#ff4f6d" title="霓虹红"></button>
-    <button class="swatch" type="button" style="--swatch:#45e0d0" data-color="#45e0d0" title="薄荷青"></button>
-    <button class="swatch" type="button" style="--swatch:#d18cff" data-color="#d18cff" title="梦幻紫"></button>
-    <button class="swatch" type="button" style="--swatch:#8ca7b8" data-color="#8ca7b8" title="雾霾蓝"></button>
-   </div>
+  <div class="brand">◷ FELIX CLOCK</div>
+  <div class="hdr-actions">
+    <button id="btnSettings" class="ghost" type="button" title="设置 (S)">⚙ 设置</button>
+    <button id="btnFull" class="fullbtn" type="button" title="全屏 (F)">⛶ 全屏</button>
   </div>
-  <button id="fullscreen" class="fullbtn" type="button">⛶ 全屏</button>
- </div>
 </header>
-<main class="stage">
- <div class="clock"><div class="time" id="time">00:00:00</div><div class="period" id="period"></div></div>
- <div class="date" id="date"></div>
- <div class="author">Designed by Felix</div>
- <div class="extra">DIGITAL CLOCK · REAL TIME</div>
+
+<main class="stage" id="stage" title="双击切换全屏">
+  <div class="clock">
+    <div class="time" id="time" data-anim="blur">00:00:00</div>
+    <div class="period" id="period"></div>
+  </div>
+  <div class="date" id="date"></div>
+  <div class="meta" id="meta"></div>
+  <div class="daybar"><i id="dayfill"></i></div>
+  <div class="countdown" id="countdown"></div>
+  <div class="author">Designed by Felix</div>
+  <div class="extra">DIGITAL CLOCK · REAL TIME</div>
+  <div class="hint">双击全屏 · F 全屏 · S 设置</div>
 </main>
+
+<section class="panel" id="panel" aria-hidden="true">
+  <div class="panel-head"><strong>设置</strong><button class="ghost" id="btnClose" type="button">✕</button></div>
+  <div class="field"><label>主题</label><select id="theme"></select></div>
+  <div class="field"><label>字体</label><select id="font"></select></div>
+  <div class="field"><label>数字切换动效</label>
+    <select id="anim">
+      <option value="blur">苹果动态模糊</option>
+      <option value="slide">滚动</option>
+      <option value="flip">翻牌</option>
+      <option value="fade">淡入</option>
+      <option value="scale">缩放</option>
+      <option value="none">无</option>
+    </select>
+  </div>
+  <div class="row3">
+    <div class="field"><label>时间</label><select id="format"><option value="24">24 小时</option><option value="12">12 小时</option></select></div>
+    <div class="field"><label>秒</label><select id="seconds"><option value="yes">显示</option><option value="no">隐藏</option></select></div>
+    <div class="field"><label>日期</label><select id="dateformat"><option value="zh">中文</option><option value="en">英文</option><option value="full">完整英文</option></select></div>
+  </div>
+  <div class="field"><label>时区</label><select id="tz"></select></div>
+  <div class="field"><label>时钟配色</label><div class="swatches" id="swatches"></div></div>
+  <div class="field toggle-row"><label style="margin:0">跨周 / 跨月 / 跨年动画</label><input type="checkbox" id="celebrate"></div>
+  <div class="field preview-row">
+    <button type="button" data-preview="week">预览 · 周</button>
+    <button type="button" data-preview="month">预览 · 月</button>
+    <button type="button" data-preview="year">预览 · 年</button>
+  </div>
+  <div class="field sync-row">
+    <button type="button" id="btnSync">重新校时</button><span id="syncStatus">—</span>
+  </div>
+  <div class="device-info" id="deviceInfo"></div>
+</section>
+
+<canvas id="fx"></canvas>
+<div class="banner" id="banner" aria-live="polite">
+  <div class="banner-main" id="bannerMain"></div>
+  <div class="banner-sub" id="bannerSub"></div>
+</div>
+
 <script>
-const $=id=>document.getElementById(id);
-const fonts={
- "Inter":"Inter,Arial,sans-serif","Roboto":"Roboto,Arial,sans-serif",
- "Montserrat":"Montserrat,Arial,sans-serif","Poppins":"Poppins,Arial,sans-serif",
- "Outfit":"Outfit,Arial,sans-serif","Nunito":"Nunito,Arial,sans-serif",
- "DM Sans":"\"DM Sans\",Arial,sans-serif","Manrope":"Manrope,Arial,sans-serif",
- "Raleway":"Raleway,Arial,sans-serif","Sora":"Sora,Arial,sans-serif",
- "Plus Jakarta Sans":"\"Plus Jakarta Sans\",Arial,sans-serif",
- "Oswald":"Oswald,Arial,sans-serif","Bebas Neue":"\"Bebas Neue\",Arial,sans-serif",
- "Anton":"Anton,Arial,sans-serif","Archivo Black":"\"Archivo Black\",Arial,sans-serif",
- "Rajdhani":"Rajdhani,Arial,sans-serif",
- "Playfair Display":"\"Playfair Display\",Georgia,serif",
- "Cormorant Garamond":"\"Cormorant Garamond\",Georgia,serif",
- "Merriweather":"Merriweather,Georgia,serif",
- "Libre Baskerville":"\"Libre Baskerville\",Georgia,serif",
- "JetBrains Mono":"\"JetBrains Mono\",monospace",
- "IBM Plex Mono":"\"IBM Plex Mono\",monospace",
- "Fira Code":"\"Fira Code\",monospace","Space Mono":"\"Space Mono\",monospace",
- "Orbitron":"Orbitron,Arial,sans-serif","Audiowide":"Audiowide,Arial,sans-serif",
- "Exo 2":"\"Exo 2\",Arial,sans-serif","system":"system-ui,sans-serif"
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var store={
+  get:function(k,d){try{var v=localStorage.getItem("fx."+k);return v===null?d:JSON.parse(v);}catch(e){return d;}},
+  set:function(k,v){try{localStorage.setItem("fx."+k,JSON.stringify(v));}catch(e){}}
 };
-function update(){
- const d=new Date();let h=d.getHours();const is12=$("format").value==="12";
- $("period").textContent=is12?(h>=12?"PM":"AM"):"";if(is12)h=h%12||12;
- const p=n=>String(n).padStart(2,"0");let value=p(h)+":"+p(d.getMinutes());
- if($("seconds").value==="yes")value+=":"+p(d.getSeconds());$("time").textContent=value;
- const mode=$("dateformat").value;
- if(mode==="zh")$("date").textContent=d.toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
- else if(mode==="full")$("date").textContent=d.toLocaleDateString("en-US",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
- else $("date").textContent=d.toLocaleDateString("en-US",{weekday:"short",year:"numeric",month:"short",day:"2-digit"});
+var FONTS=[
+  ["Inter","Inter,Arial,sans-serif","Inter · 简洁现代"],
+  ["Roboto","Roboto,Arial,sans-serif","Roboto · Android 风格"],
+  ["Montserrat","Montserrat,Arial,sans-serif","Montserrat · 几何"],
+  ["Poppins","Poppins,Arial,sans-serif","Poppins · 圆润"],
+  ["Outfit","Outfit,Arial,sans-serif","Outfit · 时尚"],
+  ["Nunito","Nunito,Arial,sans-serif","Nunito · 柔和"],
+  ["DM Sans","\"DM Sans\",Arial,sans-serif","DM Sans · 清爽"],
+  ["Manrope","Manrope,Arial,sans-serif","Manrope · 精致"],
+  ["Raleway","Raleway,Arial,sans-serif","Raleway · 优雅"],
+  ["Sora","Sora,Arial,sans-serif","Sora · 科技"],
+  ["Plus Jakarta Sans","\"Plus Jakarta Sans\",Arial,sans-serif","Plus Jakarta Sans · 现代"],
+  ["Oswald","Oswald,Arial,sans-serif","Oswald · 窄体"],
+  ["Bebas Neue","\"Bebas Neue\",Arial,sans-serif","Bebas Neue · 海报数字"],
+  ["Anton","Anton,Arial,sans-serif","Anton · 粗标题"],
+  ["Archivo Black","\"Archivo Black\",Arial,sans-serif","Archivo Black · 超粗体"],
+  ["Rajdhani","Rajdhani,Arial,sans-serif","Rajdhani · 机械窄体"],
+  ["Playfair Display","\"Playfair Display\",Georgia,serif","Playfair Display · 高对比衬线"],
+  ["Cormorant Garamond","\"Cormorant Garamond\",Georgia,serif","Cormorant Garamond · 古典"],
+  ["Merriweather","Merriweather,Georgia,serif","Merriweather · 阅读"],
+  ["Libre Baskerville","\"Libre Baskerville\",Georgia,serif","Libre Baskerville · 传统"],
+  ["JetBrains Mono","\"JetBrains Mono\",monospace","JetBrains Mono · 编程"],
+  ["IBM Plex Mono","\"IBM Plex Mono\",monospace","IBM Plex Mono · 工业"],
+  ["Fira Code","\"Fira Code\",monospace","Fira Code · 代码"],
+  ["Space Mono","\"Space Mono\",monospace","Space Mono · 复古数码"],
+  ["Orbitron","Orbitron,Arial,sans-serif","Orbitron · 未来科技"],
+  ["Audiowide","Audiowide,Arial,sans-serif","Audiowide · 科幻"],
+  ["Exo 2","\"Exo 2\",Arial,sans-serif","Exo 2 · 科技几何"],
+  ["system","system-ui,sans-serif","系统默认"]
+];
+var FONT_MAP={};FONTS.forEach(function(f){FONT_MAP[f[0]]=f[1];});
+var THEMES=[
+  ["amoled","AMOLED 极简"],["cyber","Cyberpunk 赛博"],["ocean","Ocean 海洋"],["retro","Retro 复古"],
+  ["lavender","Lavender 薰衣草"],["paper","Paper 纸张"],["clean","Clean 极简白"],["glass","Glass 玻璃科技"],
+  ["forest","Forest 森林"],["rose","Rose 玫瑰"],["midnight","Midnight 午夜蓝"],["material","Material You"],
+  ["champagne","Champagne 香槟金"],["mono","Monochrome 黑白"],["pink","Neon Pink 霓虹粉"]
+];
+var SWATCHES=[["","自动"],["#20d6a3","青绿"],["#62d8ff","冰蓝"],["#9b8cff","薰衣草紫"],["#ff83b7","玫瑰粉"],["#ffc46b","香槟金"],["#f4f4f4","纯白"],["#a8e66b","荧光绿"],["#ff765f","珊瑚橙"],["#ff4f6d","霓虹红"],["#45e0d0","薄荷青"],["#d18cff","梦幻紫"],["#8ca7b8","雾霾蓝"]];
+var ZONES=[
+  ["local","本机时区"],["UTC","UTC · 协调世界时"],["Asia/Shanghai","上海"],["Asia/Hong_Kong","香港"],
+  ["Asia/Taipei","台北"],["Asia/Tokyo","东京"],["Asia/Seoul","首尔"],["Asia/Singapore","新加坡"],
+  ["Asia/Kolkata","加尔各答"],["Asia/Dubai","迪拜"],["Europe/London","伦敦"],["Europe/Paris","巴黎"],
+  ["Europe/Berlin","柏林"],["Europe/Moscow","莫斯科"],["America/New_York","纽约"],["America/Chicago","芝加哥"],
+  ["America/Denver","丹佛"],["America/Los_Angeles","洛杉矶"],["America/Sao_Paulo","圣保罗"],
+  ["Australia/Sydney","悉尼"],["Pacific/Auckland","奥克兰"],["Pacific/Honolulu","檀香山"]
+];
+
+var S={
+  theme:store.get("theme","amoled"),font:store.get("font","Inter"),anim:store.get("anim","blur"),
+  format:store.get("format","24"),seconds:store.get("seconds","yes"),dateformat:store.get("dateformat","zh"),
+  tz:store.get("tz","local"),color:store.get("color",""),celebrate:store.get("celebrate",true),offsetMs:0
+};
+
+var timeEl=$("time"),periodEl=$("period"),dateEl=$("date"),metaEl=$("meta"),dayfill=$("dayfill"),cdEl=$("countdown");
+var panel=$("panel"),fx=$("fx");
+var curSlots=[];var lastDateKey=null;var lastTzKey="";var syncText="";
+
+function pad(n){return n<10?"0"+n:""+n;}
+function tzName(){return S.tz==="local"?(Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC"):S.tz;}
+function zonedParts(d,tz){
+  var f=new Intl.DateTimeFormat("en-US",{timeZone:tz,hour12:false,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  var o={};f.formatToParts(d).forEach(function(p){o[p.type]=p.value;});
+  var h=parseInt(o.hour,10);if(h===24)h=0;
+  return {y:parseInt(o.year,10),mo:parseInt(o.month,10),d:parseInt(o.day,10),h:h,mi:parseInt(o.minute,10),s:parseInt(o.second,10)};
 }
-$("theme").addEventListener("change",e=>{document.body.dataset.theme=e.target.value;});
-$("font").addEventListener("change",e=>{document.documentElement.style.setProperty("--font",fonts[e.target.value]||"system-ui,sans-serif");});
-$("paletteToggle").addEventListener("click",()=>{$("palette").classList.toggle("open");});
-document.querySelectorAll(".swatch").forEach(button=>{
- button.addEventListener("click",()=>{
-  const color=button.dataset.color;
-  document.documentElement.style.setProperty("--fg",color);
-  $("colorDot").style.background=color;
-  document.querySelectorAll(".swatch").forEach(item=>item.classList.remove("active"));
-  button.classList.add("active");
-  $("palette").classList.remove("open");
- });
-});
-document.addEventListener("click",event=>{
- if(!event.target.closest(".palette-wrap"))$("palette").classList.remove("open");
-});
-["format","seconds","dateformat"].forEach(id=>{$(id).addEventListener("change",update);});
-let wake=null;
-async function keepAwake(){if("wakeLock" in navigator){try{wake=await navigator.wakeLock.request("screen");}catch(e){}}}
-$("fullscreen").addEventListener("click",async()=>{
- try{await document.documentElement.requestFullscreen();document.body.classList.add("fullscreen");await keepAwake();
- if(screen.orientation&&screen.orientation.lock){try{await screen.orientation.lock("landscape");}catch(e){}}}
- catch(e){alert("网页全屏启动失败，请尝试支持网页全屏的浏览器。");}
-});
-document.addEventListener("fullscreenchange",()=>{
- const active=!!document.fullscreenElement;document.body.classList.toggle("fullscreen",active);
- if(!active&&wake){wake.release().catch(()=>{});wake=null;}
-});
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&document.fullscreenElement)keepAwake();});
-update();setInterval(update,250);
+function dayOfYear(y,m,d){return Math.floor((Date.UTC(y,m-1,d)-Date.UTC(y,0,1))/86400000)+1;}
+function isoWeek(y,m,d){
+  var date=new Date(Date.UTC(y,m-1,d));
+  var day=(date.getUTCDay()+6)%7;
+  date.setUTCDate(date.getUTCDate()-day+3);
+  var firstThu=new Date(Date.UTC(date.getUTCFullYear(),0,4));
+  var fday=(firstThu.getUTCDay()+6)%7;
+  firstThu.setUTCDate(firstThu.getUTCDate()-fday+3);
+  return 1+Math.round((date-firstThu)/604800000);
+}
+function offsetLabel(tz){
+  try{
+    var p=new Intl.DateTimeFormat("en-US",{timeZone:tz,timeZoneName:"shortOffset"}).formatToParts(new Date()).filter(function(x){return x.type==="timeZoneName";})[0];
+    return p?p.value.replace("GMT","UTC"):"";
+  }catch(e){return "";}
+}
+
+/* ---------------- digit rendering ---------------- */
+function buildTime(text){
+  curSlots=[];
+  timeEl.textContent="";
+  var frag=document.createDocumentFragment();
+  for(var i=0;i<text.length;i++){
+    var ch=text.charAt(i);
+    if(ch===":"){var sep=document.createElement("span");sep.className="sep";sep.textContent=":";frag.appendChild(sep);}
+    else{
+      var w=document.createElement("span");w.className="slot";
+      var d=document.createElement("span");d.className="d cur";d.textContent=ch;
+      w.appendChild(d);frag.appendChild(w);
+      curSlots.push({el:w,cur:d,ch:ch});
+    }
+  }
+  timeEl.appendChild(frag);
+}
+function setDigit(slot,ch){
+  if(slot.ch===ch)return;
+  var old=slot.cur;
+  var inEl=document.createElement("span");inEl.className="d in";inEl.textContent=ch;
+  slot.el.appendChild(inEl);
+  old.classList.remove("cur");old.classList.add("out");
+  slot.cur=inEl;slot.ch=ch;
+  setTimeout(function(){if(old.parentNode)old.parentNode.removeChild(old);inEl.classList.remove("in");inEl.classList.add("cur");},520);
+}
+
+/* ---------------- device + fit ---------------- */
+function deviceType(){
+  var ua=navigator.userAgent||"";
+  if(/iPad/i.test(ua))return "tablet";
+  if(/Tablet/i.test(ua))return "tablet";
+  if(/Android/i.test(ua))return /Mobile/i.test(ua)?"phone":"tablet";
+  if(/iPhone|iPod/i.test(ua))return "phone";
+  if(/Windows Phone/i.test(ua))return "phone";
+  return "desktop";
+}
+function updateDevice(){
+  var t=deviceType();
+  document.body.dataset.device=t;
+  var label=t==="phone"?"手机":(t==="tablet"?"平板":"电脑");
+  var info=$("deviceInfo");
+  if(info)info.textContent="设备："+label+"（自动识别） · 屏幕 "+window.innerWidth+"×"+window.innerHeight+" · 视口 "+window.devicePixelRatio.toFixed(2)+"x";
+}
+function fitTime(){
+  var full=document.body.classList.contains("fullscreen");
+  var availW=window.innerWidth*(full?0.97:0.92);
+  var availH=window.innerHeight*(full?0.62:0.44);
+  var prev=timeEl.style.fontSize;
+  timeEl.style.fontSize="100px";
+  var w=timeEl.getBoundingClientRect().width||400;
+  var scale=Math.min(availW/w,availH/100);
+  timeEl.style.fontSize=Math.max(26,Math.min(300,Math.round(scale*100)))+"px";
+  if(!prev)timeEl.style.fontSize=timeEl.style.fontSize;
+}
+var fitPending=false;
+function scheduleFit(){if(fitPending)return;fitPending=true;requestAnimationFrame(function(){fitPending=false;fitTime();});}
+
+/* ---------------- sync ---------------- */
+async function syncClock(){
+  var el=$("syncStatus");
+  if(el)el.textContent="校时中…";
+  var best=null;
+  for(var i=0;i<3;i++){
+    try{
+      var t0=performance.now();
+      var res=await fetch(location.href,{method:"HEAD",cache:"no-store"});
+      var t1=performance.now();
+      var hd=res.headers.get("date");
+      if(!hd)continue;
+      var serverMs=new Date(hd).getTime();
+      if(isNaN(serverMs))continue;
+      var t1Abs=performance.timeOrigin+t1;
+      var off=serverMs+500-t1Abs+(t1-t0)/2;
+      if(!best||(t1-t0)<best.rtt)best={off:off,rtt:t1-t0};
+    }catch(e){}
+  }
+  if(best){
+    S.offsetMs=Math.round(best.off);
+    syncText="已校时 ±"+Math.max(1,Math.round(best.rtt/2))+"ms";
+  }else{syncText="本机时间";}
+  if(el)el.textContent=syncText;
+}
+
+/* ---------------- celebration ---------------- */
+var CELE_META={
+  week:{main:"新的一周",sub:"A NEW WEEK"},
+  month:{main:"新的一个月",sub:"A NEW MONTH"},
+  year:{main:"新年快乐",sub:"HAPPY NEW YEAR"}
+};
+function celebrate(type,year){
+  var meta=CELE_META[type]||CELE_META.week;
+  var b=$("banner");
+  $("bannerMain").textContent=meta.main;
+  $("bannerSub").textContent=meta.sub+(year?(" · "+year):"");
+  b.classList.remove("show");
+  void b.offsetWidth;
+  b.classList.add("show");
+  confetti(type==="year"?340:(type==="month"?240:170));
+  if(type==="year"){
+    setTimeout(function(){confetti(220);},1100);
+    setTimeout(function(){confetti(260);},2300);
+    setTimeout(function(){confetti(180);},3600);
+  }else if(type==="month"){
+    setTimeout(function(){confetti(140);},1200);
+  }
+  setTimeout(function(){b.classList.remove("show");},5200);
+}
+function checkCelebration(P){
+  var key=P.y+"-"+pad(P.mo)+"-"+pad(P.d);
+  if(lastDateKey===null){lastDateKey=key;return;}
+  if(lastDateKey===key)return;
+  lastDateKey=key;
+  if(!S.celebrate)return;
+  if(store.get("celebrated-"+key,false))return;
+  var wd=new Date(Date.UTC(P.y,P.mo-1,P.d)).getUTCDay();
+  var type=null;
+  if(P.mo===1&&P.d===1)type="year";
+  else if(P.d===1)type="month";
+  else if(wd===1)type="week";
+  if(type){store.set("celebrated-"+key,true);celebrate(type,P.y);}
+}
+
+/* ---------------- confetti ---------------- */
+var fxc=fx.getContext("2d");
+var fxParticles=[];var fxRunning=false;var fxEnd=0;
+function resizeFx(){
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  fx.width=Math.floor(window.innerWidth*dpr);
+  fx.height=Math.floor(window.innerHeight*dpr);
+  fxc.setTransform(dpr,0,0,dpr,0,0);
+}
+function confetti(count){
+  var colors=["#20d6a3","#62d8ff","#9b8cff","#ff83b7","#ffc46b","#f4f4f4","#a8e66b","#ff765f"];
+  for(var i=0;i<count;i++){
+    var left=Math.random()<0.5;
+    fxParticles.push({
+      x:left?-12:window.innerWidth+12,
+      y:window.innerHeight*(0.3+Math.random()*0.55),
+      vx:(left?1:-1)*(6+Math.random()*11),
+      vy:-(4+Math.random()*9),
+      g:0.26,
+      size:5+Math.random()*8,
+      rot:Math.random()*Math.PI*2,
+      vr:(Math.random()-0.5)*0.3,
+      color:colors[Math.floor(Math.random()*colors.length)]
+    });
+  }
+  fx.style.display="block";
+  if(!fxRunning){fxRunning=true;fxEnd=performance.now()+6500;requestAnimationFrame(fxLoop);}
+}
+function fxLoop(t){
+  fxc.clearRect(0,0,window.innerWidth,window.innerHeight);
+  for(var i=fxParticles.length-1;i>=0;i--){
+    var p=fxParticles[i];
+    p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.vx*=0.995;p.rot+=p.vr;
+    if(p.y>window.innerHeight+50){fxParticles.splice(i,1);continue;}
+    fxc.save();fxc.translate(p.x,p.y);fxc.rotate(p.rot);fxc.fillStyle=p.color;fxc.fillRect(-p.size/2,-p.size/4,p.size,p.size/2);fxc.restore();
+  }
+  if(t<fxEnd||fxParticles.length){requestAnimationFrame(fxLoop);}
+  else{fxRunning=false;fx.style.display="none";}
+}
+window.addEventListener("resize",function(){resizeFx();updateDevice();scheduleFit();});
+resizeFx();
+
+/* ---------------- render loop ---------------- */
+function formatDate(now,tz){
+  if(S.dateformat==="zh")return new Intl.DateTimeFormat("zh-CN",{timeZone:tz,year:"numeric",month:"long",day:"numeric",weekday:"long"}).format(now);
+  if(S.dateformat==="full")return new Intl.DateTimeFormat("en-US",{timeZone:tz,weekday:"long",year:"numeric",month:"long",day:"numeric"}).format(now);
+  return new Intl.DateTimeFormat("en-US",{timeZone:tz,weekday:"short",year:"numeric",month:"short",day:"2-digit"}).format(now);
+}
+function render(now){
+  var tz=tzName();
+  var P=zonedParts(now,tz);
+  var h=P.h;
+  var is12=S.format==="12";
+  var period=is12?(h>=12?"PM":"AM"):"";
+  if(is12)h=h%12||12;
+  var str=pad(h)+":"+pad(P.mi)+(S.seconds==="yes"?":"+pad(P.s):"");
+  var digits=str.replace(/:/g,"").length;
+  if(curSlots.length!==digits){buildTime(str);scheduleFit();}
+  else{
+    var ti=0;
+    for(var i=0;i<str.length;i++){
+      var ch=str.charAt(i);
+      if(ch===":")continue;
+      setDigit(curSlots[ti++],ch);
+    }
+  }
+  periodEl.textContent=period;
+  dateEl.textContent=formatDate(now,tz);
+  var wk=isoWeek(P.y,P.mo,P.d),doy=dayOfYear(P.y,P.mo,P.d);
+  metaEl.textContent=tz.replace(/_/g," ")+" · "+offsetLabel(tz)+" · 第 "+wk+" 周 · 第 "+doy+" 天";
+  var secs=P.h*3600+P.mi*60+P.s;
+  var frac=secs/86400;
+  dayfill.style.width=(frac*100).toFixed(2)+"%";
+  var rem=86400-secs;
+  cdEl.textContent="今日 "+(frac*100).toFixed(2)+"% · 距午夜 "+pad(Math.floor(rem/3600))+":"+pad(Math.floor(rem%3600/60))+":"+pad(rem%60)+(syncText?(" · "+syncText):"");
+  if(tz!==lastTzKey){lastTzKey=tz;lastDateKey=null;}
+  checkCelebration(P);
+}
+function loop(){
+  var now=new Date(Date.now()+S.offsetMs);
+  render(now);
+  setTimeout(loop,1000-now.getMilliseconds()+6);
+}
+
+/* ---------------- UI ---------------- */
+function applyTheme(){document.body.dataset.theme=S.theme;$("theme").value=S.theme;}
+function applyFont(){document.documentElement.style.setProperty("--font",FONT_MAP[S.font]||"system-ui,sans-serif");$("font").value=S.font;}
+function applyAnim(){$("anim").value=S.anim;timeEl.dataset.anim=S.anim;}
+function applyColor(){
+  if(S.color){document.body.style.setProperty("--fg",S.color);}else{document.body.style.removeProperty("--fg");}
+  Array.prototype.forEach.call(document.querySelectorAll(".swatch"),function(el){el.classList.toggle("active",el.dataset.color===S.color);});
+}
+function buildSelects(){
+  $("theme").innerHTML=THEMES.map(function(t){return '<option value="'+t[0]+'">'+t[1]+"</option>";}).join("");
+  $("font").innerHTML=FONTS.map(function(f){return '<option value="'+f[0]+'">'+f[2]+"</option>";}).join("");
+  $("tz").innerHTML=ZONES.map(function(z){
+    var l=z[0]==="local"?z[1]:z[1]+" · "+z[0]+" ("+offsetLabel(z[0])+")";
+    return '<option value="'+z[0]+'">'+l+"</option>";
+  }).join("");
+  $("swatches").innerHTML=SWATCHES.map(function(s){
+    if(s[0]==="")return '<button type="button" class="swatch auto" data-color="">自动</button>';
+    return '<button type="button" class="swatch" data-color="'+s[0]+'" title="'+s[1]+'" style="--sw:'+s[0]+'"></button>';
+  }).join("");
+}
+function setSelects(){
+  $("theme").value=S.theme;$("font").value=S.font;$("anim").value=S.anim;
+  $("format").value=S.format;$("seconds").value=S.seconds;$("dateformat").value=S.dateformat;
+  $("tz").value=S.tz;$("celebrate").checked=S.celebrate;
+}
+function bindUI(){
+  $("theme").addEventListener("change",function(e){S.theme=e.target.value;store.set("theme",S.theme);applyTheme();});
+  $("font").addEventListener("change",function(e){S.font=e.target.value;store.set("font",S.font);applyFont();scheduleFit();});
+  $("anim").addEventListener("change",function(e){S.anim=e.target.value;store.set("anim",S.anim);applyAnim();});
+  $("format").addEventListener("change",function(e){S.format=e.target.value;store.set("format",S.format);curSlots=[];scheduleFit();});
+  $("seconds").addEventListener("change",function(e){S.seconds=e.target.value;store.set("seconds",S.seconds);curSlots=[];scheduleFit();});
+  $("dateformat").addEventListener("change",function(e){S.dateformat=e.target.value;store.set("dateformat",S.dateformat);});
+  $("tz").addEventListener("change",function(e){S.tz=e.target.value;store.set("tz",S.tz);lastTzKey="";lastDateKey=null;});
+  $("celebrate").addEventListener("change",function(e){S.celebrate=e.target.checked;store.set("celebrate",S.celebrate);});
+  $("swatches").addEventListener("click",function(e){
+    var b=e.target.closest(".swatch");if(!b)return;
+    S.color=b.dataset.color;store.set("color",S.color);applyColor();
+  });
+  $("btnSettings").addEventListener("click",function(){togglePanel();});
+  $("btnClose").addEventListener("click",function(){togglePanel(false);});
+  function togglePanel(force){
+    var open=(typeof force==="boolean")?force:!panel.classList.contains("open");
+    panel.classList.toggle("open",open);
+    panel.setAttribute("aria-hidden",open?"false":"true");
+    if(open)updateDevice();
+  }
+  $("stage").addEventListener("dblclick",toggleFs);
+  $("btnFull").addEventListener("click",toggleFs);
+  Array.prototype.forEach.call(document.querySelectorAll("[data-preview]"),function(b){
+    b.addEventListener("click",function(){
+      var t=b.dataset.preview;
+      celebrate(t,new Date().getFullYear());
+    });
+  });
+  $("btnSync").addEventListener("click",function(){syncClock();});
+  document.addEventListener("keydown",function(e){
+    if(e.target&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+    var k=e.key.toLowerCase();
+    if(k==="f")toggleFs();
+    else if(k==="s")togglePanel();
+  });
+  document.addEventListener("fullscreenchange",function(){
+    document.body.classList.toggle("fullscreen",!!document.fullscreenElement);
+    scheduleFit();
+    setTimeout(scheduleFit,250);
+  });
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="visible"){syncClock();}
+  });
+  setInterval(syncClock,600000);
+}
+function toggleFs(){
+  if(!document.fullscreenElement){
+    var el=document.documentElement;
+    if(el.requestFullscreen)el.requestFullscreen().catch(function(){});
+    else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();
+  }else if(document.exitFullscreen){document.exitFullscreen().catch(function(){});}
+}
+function init(){
+  updateDevice();
+  buildSelects();
+  setSelects();
+  applyTheme();applyFont();applyAnim();applyColor();
+  bindUI();
+  buildTime("00:00:00");
+  fitTime();
+  scheduleFit();
+  syncClock();
+  loop();
+}
+init();
+})();
 </script>
 </body>
 </html>
