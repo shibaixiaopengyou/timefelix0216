@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d0b">
+<title>Felix Digital Clock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700&family=Nunito:wght@300;400;500;600;700&family=Open+Sans:wght@300;400;500;600;700&family=Lato:wght@300;400;700&family=Playfair+Display:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&family=Manrope:wght@300;400;500;600;700&family=Raleway:wght@300;400;500;600;700&family=Oswald:wght@300;400;500;600;700&family=Bebas+Neue&family=Anton&family=Archivo+Black&family=Cormorant+Garamond:wght@300;400;500;600;700&family=Merriweather:wght@300;400;700&family=Libre+Baskerville:wght@400;700&family=IBM+Plex+Mono:wght@300;400;500;600&family=Fira+Code:wght@300;400;500;600&family=Space+Mono:wght@400;700&family=Orbitron:wght@400;500;600;700;800&family=Audiowide&family=Exo+2:wght@300;400;500;600;700&family=Rajdhani:wght@300;400;500;600;700&family=Sora:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080d0b;--fg:#20d6a3;--muted:#aabbb3;--panel:#111b17;--line:#263b31;--font:Inter,Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--font);transition:background .25s,color .25s}
+body{display:flex;flex-direction:column}
+.toolbar{width:100%;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--panel);border-bottom:1px solid var(--line);z-index:5}
+.brand{font-size:17px;font-weight:700;white-space:nowrap}
+.controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+select,button{font-family:var(--font);background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:13px}
+select{max-width:155px}
+button{cursor:pointer}
+.fullbtn{background:var(--fg);color:var(--bg);font-weight:700;border:none;padding:11px 17px}
+.palette-wrap{position:relative;display:inline-flex;align-items:center}
+.palette-button{width:42px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:10px}
+.color-dot{width:19px;height:19px;border-radius:50%;background:var(--accent,#20d6a3);border:2px solid rgba(255,255,255,.7);box-shadow:0 0 0 1px rgba(0,0,0,.2)}
+.palette{position:absolute;right:0;top:calc(100% + 9px);z-index:20;display:none;grid-template-columns:repeat(4,34px);gap:9px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.palette.open{display:grid}
+.swatch{width:34px;height:34px;padding:0;border:2px solid rgba(255,255,255,.45);border-radius:50%;background:var(--swatch);}
+.swatch.active{outline:2px solid var(--fg);outline-offset:3px}
+.swatch:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+.stage{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.clock{width:100%;display:flex;justify-content:center;align-items:center;white-space:nowrap}
+.time{font-family:var(--font);font-weight:400;font-size:clamp(55px,15vw,200px);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.period{color:var(--muted);font-size:clamp(18px,3vw,42px);font-weight:400;margin-left:2vw;align-self:flex-end;margin-bottom:2vh}
+.date{margin-top:4vh;color:var(--muted);font-size:clamp(15px,2.2vw,29px);font-weight:400;text-align:center;letter-spacing:.5px}
+.author{margin-top:24px;font-size:13px;color:var(--muted);opacity:.75;letter-spacing:1px;font-weight:400}
+.extra{margin-top:12px;font-size:11px;color:var(--muted);opacity:.55;letter-spacing:2px}
+body[data-theme="amoled"]{--bg:#000;--fg:#20d6a3;--muted:#aabbb3;--panel:#090e0c;--line:#202c27}
+body[data-theme="cyber"]{--bg:#10091d;--fg:#00eaff;--muted:#e7a5ff;--panel:#1b102b;--line:#59346c}
+body[data-theme="ocean"]{--bg:#071b2d;--fg:#65caff;--muted:#a9d7ed;--panel:#102a40;--line:#31536c}
+body[data-theme="retro"]{--bg:#171009;--fg:#ffad43;--muted:#e6c7a2;--panel:#261a10;--line:#63462b}
+body[data-theme="lavender"]{--bg:#171326;--fg:#c6a8ff;--muted:#d9c9f1;--panel:#261d39;--line:#51416e}
+body[data-theme="paper"]{--bg:#eeeae1;--fg:#263a35;--muted:#777a73;--panel:#e1ddd3;--line:#c7c1b5}
+body[data-theme="clean"]{--bg:#f5f6f8;--fg:#19252e;--muted:#68747d;--panel:#fff;--line:#dce1e5}
+body[data-theme="glass"]{--bg:#101b2c;--fg:#a1eaff;--muted:#c2d5ed;--panel:#1b2b42;--line:#4c6886}
+body[data-theme="forest"]{--bg:#101b12;--fg:#a9db88;--muted:#b8cbb0;--panel:#1b2b1c;--line:#405b3b}
+body[data-theme="rose"]{--bg:#211017;--fg:#ff9dbb;--muted:#e9bdcb;--panel:#351c28;--line:#704255}
+body[data-theme="midnight"]{--bg:#090d20;--fg:#879dff;--muted:#b7c1e8;--panel:#151d39;--line:#354574}
+body[data-theme="material"]{--bg:#202127;--fg:#d0bcff;--muted:#cac4d0;--panel:#30313b;--line:#55535f}
+body[data-theme="champagne"]{--bg:#191711;--fg:#e7c98b;--muted:#d2c5a9;--panel:#29251b;--line:#65583b}
+body[data-theme="mono"]{--bg:#101010;--fg:#f3f3f3;--muted:#999;--panel:#1d1d1d;--line:#444}
+body[data-theme="pink"]{--bg:#190b1c;--fg:#ff65dc;--muted:#e7b4df;--panel:#29152e;--line:#663d69}
+body.fullscreen .toolbar{display:none}
+body.fullscreen .stage{width:100vw;height:100vh}
+body.fullscreen .time{font-size:clamp(55px,16vw,230px)}
+@media(max-width:600px){.toolbar{justify-content:center}.controls{justify-content:center}}
+</style>
+</head>
+<body data-theme="amoled">
+<header class="toolbar">
+ <div class="brand">◷ FELIX CLOCK</div>
+ <div class="controls">
+  <select id="theme" aria-label="主题">
+   <option value="amoled">AMOLED 极简</option><option value="cyber">Cyberpunk 赛博</option><option value="ocean">Ocean 海洋</option><option value="retro">Retro 复古</option><option value="lavender">Lavender 薰衣草</option><option value="paper">Paper 纸张</option><option value="clean">Clean 极简白</option><option value="glass">Glass 玻璃科技</option><option value="forest">Forest 森林</option><option value="rose">Rose 玫瑰</option><option value="midnight">Midnight 午夜蓝</option><option value="material">Material You</option><option value="champagne">Champagne 香槟金</option><option value="mono">Monochrome 黑白</option><option value="pink">Neon Pink 霓虹粉</option>
+  </select>
+  <select id="font" aria-label="字体">
+   <optgroup label="现代无衬线"><option value="Inter">Inter · 简洁现代</option><option value="Roboto">Roboto · Android 风格</option><option value="Montserrat">Montserrat · 几何</option><option value="Poppins">Poppins · 圆润</option><option value="Outfit">Outfit · 时尚</option><option value="Nunito">Nunito · 柔和</option><option value="DM Sans">DM Sans · 清爽</option><option value="Manrope">Manrope · 精致</option><option value="Raleway">Raleway · 优雅</option><option value="Sora">Sora · 科技</option><option value="Plus Jakarta Sans">Plus Jakarta Sans · 现代</option></optgroup>
+   <optgroup label="窄体 / 海报"><option value="Oswald">Oswald · 窄体</option><option value="Bebas Neue">Bebas Neue · 海报数字</option><option value="Anton">Anton · 粗标题</option><option value="Archivo Black">Archivo Black · 超粗体</option><option value="Rajdhani">Rajdhani · 机械窄体</option></optgroup>
+   <optgroup label="衬线 / 文艺"><option value="Playfair Display">Playfair Display · 高对比衬线</option><option value="Cormorant Garamond">Cormorant Garamond · 古典</option><option value="Merriweather">Merriweather · 阅读</option><option value="Libre Baskerville">Libre Baskerville · 传统</option></optgroup>
+   <optgroup label="等宽 / 数码"><option value="JetBrains Mono">JetBrains Mono · 编程</option><option value="IBM Plex Mono">IBM Plex Mono · 工业</option><option value="Fira Code">Fira Code · 代码</option><option value="Space Mono">Space Mono · 复古数码</option><option value="Orbitron">Orbitron · 未来科技</option><option value="Audiowide">Audiowide · 科幻</option><option value="Exo 2">Exo 2 · 科技几何</option></optgroup>
+   <option value="system">系统默认</option>
+  </select>
+  <select id="format" aria-label="时间格式"><option value="24">24 小时制</option><option value="12">12 小时制</option></select>
+  <select id="seconds" aria-label="秒数"><option value="yes">显示秒</option><option value="no">隐藏秒</option></select>
+  <select id="dateformat" aria-label="日期格式"><option value="en">英文日期</option><option value="zh">中文日期</option><option value="full">完整英文日期</option></select>
+  <div class="palette-wrap">
+   <button class="palette-button" id="paletteToggle" type="button" title="切换时钟颜色" aria-label="切换时钟颜色">
+    <span class="color-dot" id="colorDot"></span>
+   </button>
+   <div class="palette" id="palette" aria-label="时钟配色">
+    <button class="swatch active" type="button" style="--swatch:#20d6a3" data-color="#20d6a3" title="青绿"></button>
+    <button class="swatch" type="button" style="--swatch:#62d8ff" data-color="#62d8ff" title="冰蓝"></button>
+    <button class="swatch" type="button" style="--swatch:#9b8cff" data-color="#9b8cff" title="薰衣草紫"></button>
+    <button class="swatch" type="button" style="--swatch:#ff83b7" data-color="#ff83b7" title="玫瑰粉"></button>
+    <button class="swatch" type="button" style="--swatch:#ffc46b" data-color="#ffc46b" title="香槟金"></button>
+    <button class="swatch" type="button" style="--swatch:#f4f4f4" data-color="#f4f4f4" title="纯白"></button>
+    <button class="swatch" type="button" style="--swatch:#a8e66b" data-color="#a8e66b" title="荧光绿"></button>
+    <button class="swatch" type="button" style="--swatch:#ff765f" data-color="#ff765f" title="珊瑚橙"></button>
+    <button class="swatch" type="button" style="--swatch:#ff4f6d" data-color="#ff4f6d" title="霓虹红"></button>
+    <button class="swatch" type="button" style="--swatch:#45e0d0" data-color="#45e0d0" title="薄荷青"></button>
+    <button class="swatch" type="button" style="--swatch:#d18cff" data-color="#d18cff" title="梦幻紫"></button>
+    <button class="swatch" type="button" style="--swatch:#8ca7b8" data-color="#8ca7b8" title="雾霾蓝"></button>
+   </div>
+  </div>
+  <button id="fullscreen" class="fullbtn" type="button">⛶ 全屏</button>
+ </div>
+</header>
+<main class="stage">
+ <div class="clock"><div class="time" id="time">00:00:00</div><div class="period" id="period"></div></div>
+ <div class="date" id="date"></div>
+ <div class="author">Designed by Felix</div>
+ <div class="extra">DIGITAL CLOCK · REAL TIME</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fonts={
+ "Inter":"Inter,Arial,sans-serif","Roboto":"Roboto,Arial,sans-serif",
+ "Montserrat":"Montserrat,Arial,sans-serif","Poppins":"Poppins,Arial,sans-serif",
+ "Outfit":"Outfit,Arial,sans-serif","Nunito":"Nunito,Arial,sans-serif",
+ "DM Sans":"\"DM Sans\",Arial,sans-serif","Manrope":"Manrope,Arial,sans-serif",
+ "Raleway":"Raleway,Arial,sans-serif","Sora":"Sora,Arial,sans-serif",
+ "Plus Jakarta Sans":"\"Plus Jakarta Sans\",Arial,sans-serif",
+ "Oswald":"Oswald,Arial,sans-serif","Bebas Neue":"\"Bebas Neue\",Arial,sans-serif",
+ "Anton":"Anton,Arial,sans-serif","Archivo Black":"\"Archivo Black\",Arial,sans-serif",
+ "Rajdhani":"Rajdhani,Arial,sans-serif",
+ "Playfair Display":"\"Playfair Display\",Georgia,serif",
+ "Cormorant Garamond":"\"Cormorant Garamond\",Georgia,serif",
+ "Merriweather":"Merriweather,Georgia,serif",
+ "Libre Baskerville":"\"Libre Baskerville\",Georgia,serif",
+ "JetBrains Mono":"\"JetBrains Mono\",monospace",
+ "IBM Plex Mono":"\"IBM Plex Mono\",monospace",
+ "Fira Code":"\"Fira Code\",monospace","Space Mono":"\"Space Mono\",monospace",
+ "Orbitron":"Orbitron,Arial,sans-serif","Audiowide":"Audiowide,Arial,sans-serif",
+ "Exo 2":"\"Exo 2\",Arial,sans-serif","system":"system-ui,sans-serif"
+};
+function update(){
+ const d=new Date();let h=d.getHours();const is12=$("format").value==="12";
+ $("period").textContent=is12?(h>=12?"PM":"AM"):"";if(is12)h=h%12||12;
+ const p=n=>String(n).padStart(2,"0");let value=p(h)+":"+p(d.getMinutes());
+ if($("seconds").value==="yes")value+=":"+p(d.getSeconds());$("time").textContent=value;
+ const mode=$("dateformat").value;
+ if(mode==="zh")$("date").textContent=d.toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
+ else if(mode==="full")$("date").textContent=d.toLocaleDateString("en-US",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+ else $("date").textContent=d.toLocaleDateString("en-US",{weekday:"short",year:"numeric",month:"short",day:"2-digit"});
+}
+$("theme").addEventListener("change",e=>{document.body.dataset.theme=e.target.value;});
+$("font").addEventListener("change",e=>{document.documentElement.style.setProperty("--font",fonts[e.target.value]||"system-ui,sans-serif");});
+$("paletteToggle").addEventListener("click",()=>{$("palette").classList.toggle("open");});
+document.querySelectorAll(".swatch").forEach(button=>{
+ button.addEventListener("click",()=>{
+  const color=button.dataset.color;
+  document.documentElement.style.setProperty("--fg",color);
+  $("colorDot").style.background=color;
+  document.querySelectorAll(".swatch").forEach(item=>item.classList.remove("active"));
+  button.classList.add("active");
+  $("palette").classList.remove("open");
+ });
+});
+document.addEventListener("click",event=>{
+ if(!event.target.closest(".palette-wrap"))$("palette").classList.remove("open");
+});
+["format","seconds","dateformat"].forEach(id=>{$(id).addEventListener("change",update);});
+let wake=null;
+async function keepAwake(){if("wakeLock" in navigator){try{wake=await navigator.wakeLock.request("screen");}catch(e){}}}
+$("fullscreen").addEventListener("click",async()=>{
+ try{await document.documentElement.requestFullscreen();document.body.classList.add("fullscreen");await keepAwake();
+ if(screen.orientation&&screen.orientation.lock){try{await screen.orientation.lock("landscape");}catch(e){}}}
+ catch(e){alert("网页全屏启动失败，请尝试支持网页全屏的浏览器。");}
+});
+document.addEventListener("fullscreenchange",()=>{
+ const active=!!document.fullscreenElement;document.body.classList.toggle("fullscreen",active);
+ if(!active&&wake){wake.release().catch(()=>{});wake=null;}
+});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&document.fullscreenElement)keepAwake();});
+update();setInterval(update,250);
+</script>
+</body>
+</html>
