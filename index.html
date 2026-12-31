@@ -63,7 +63,7 @@ body.fullscreen .stage{gap:3vh}
 @keyframes fx-out-scale{from{opacity:1}to{opacity:0;transform:scale(.65)}}
 
 /* ---- settings panel ---- */
-.panel{position:fixed;top:58px;right:12px;width:min(420px,calc(100vw - 24px));max-height:min(76vh,720px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;z-index:20;display:none;box-shadow:0 20px 60px rgba(0,0,0,.45);color:var(--fg)}
+.panel{position:fixed;top:58px;right:12px;width:min(420px,calc(100vw - 24px));max-height:min(calc(100vh - 84px),720px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;z-index:20;display:none;box-shadow:0 20px 60px rgba(0,0,0,.45);color:var(--fg)}
 .panel.open{display:block}
 .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .panel-head strong{font-size:15px;letter-spacing:.05em}
@@ -87,18 +87,18 @@ body.fullscreen .stage{gap:3vh}
 
 /* ---- celebration ---- */
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;display:none}
-.banner{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:6;pointer-events:none;opacity:0;transform:scale(.94);transition:opacity .5s,transform .6s;text-align:center;padding:0 6vw;backdrop-filter:blur(2px)}
-.banner.show{opacity:1;transform:scale(1)}
-.banner-main{font-size:clamp(36px,10vw,150px);font-weight:600;letter-spacing:.02em;line-height:1.05;text-shadow:0 0 70px var(--fg)}
-.banner-sub{font-size:clamp(12px,2.4vw,26px);letter-spacing:.32em;color:var(--muted)}
+.banner{display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;max-width:92vw;padding:0 2vw;pointer-events:none}
+.banner.show{display:flex;animation:bannerIn .6s cubic-bezier(.22,1,.36,1) both}
+@keyframes bannerIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+.banner-main{font-size:clamp(26px,5.5vw,78px);font-weight:600;letter-spacing:.02em;line-height:1.05;text-shadow:0 0 50px var(--fg)}
+.banner-sub{font-size:clamp(11px,1.6vw,20px);letter-spacing:.3em;color:var(--muted)}
 
 /* ---- pre-event alert ---- */
-.alert{position:fixed;top:62px;left:50%;transform:translateX(-50%) translateY(-8px);display:flex;align-items:center;gap:9px;padding:8px 16px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:13px;letter-spacing:.04em;z-index:8;opacity:0;pointer-events:none;transition:opacity .4s,transform .4s;color:var(--fg);box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.alert.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.alert-dot{width:8px;height:8px;border-radius:50%;background:var(--fg);box-shadow:0 0 10px var(--fg);animation:alertPulse 1.4s ease-in-out infinite}
+.alert{display:none;align-items:center;gap:9px;padding:8px 16px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:clamp(11px,1.5vw,15px);letter-spacing:.04em;color:var(--fg);box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:min(92vw,760px);text-align:center;line-height:1.4}
+.alert.show{display:flex;animation:alertIn .4s ease both}
+@keyframes alertIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.alert-dot{width:8px;height:8px;border-radius:50%;background:var(--fg);box-shadow:0 0 10px var(--fg);animation:alertPulse 1.4s ease-in-out infinite;flex:0 0 auto}
 @keyframes alertPulse{0%,100%{opacity:.35}50%{opacity:1}}
-body.fullscreen .alert{top:16px}
-body[data-device="phone"] .alert{top:54px;font-size:12px;padding:7px 12px;max-width:86vw}
 
 /* ---- device adaptations ---- */
 body[data-device="phone"] .brand{font-size:14px}
@@ -139,6 +139,7 @@ body[data-theme="pink"]{--bg:#190b1c;--fg:#ff65dc;--muted:#e7b4df;--panel:#29152
 </header>
 
 <main class="stage" id="stage">
+  <div class="alert" id="alert" aria-live="polite"><span class="alert-dot"></span><span id="alertText"></span></div>
   <div class="clock">
     <div class="time" id="time" data-anim="blur">00:00:00</div>
     <div class="period" id="period"></div>
@@ -147,6 +148,7 @@ body[data-theme="pink"]{--bg:#190b1c;--fg:#ff65dc;--muted:#e7b4df;--panel:#29152
   <div class="meta" id="meta"></div>
   <div class="daybar"><i id="dayfill"></i></div>
   <div class="countdown" id="countdown"></div>
+  <div class="banner" id="banner" aria-live="polite"><div class="banner-main" id="bannerMain"></div><div class="banner-sub" id="bannerSub"></div></div>
   <div class="author">Designed by Felix</div>
   <div class="extra">DIGITAL CLOCK · REAL TIME</div>
 </main>
@@ -186,12 +188,7 @@ body[data-theme="pink"]{--bg:#190b1c;--fg:#ff65dc;--muted:#e7b4df;--panel:#29152
   <div class="device-info" id="deviceInfo"></div>
 </section>
 
-<div class="alert" id="alert" aria-live="polite"><span class="alert-dot"></span><span id="alertText"></span></div>
 <canvas id="fx"></canvas>
-<div class="banner" id="banner" aria-live="polite">
-  <div class="banner-main" id="bannerMain"></div>
-  <div class="banner-sub" id="bannerSub"></div>
-</div>
 
 <script>
 (function(){
@@ -442,8 +439,9 @@ function showBanner(main,sub,ms){
   b.classList.remove("show");
   void b.offsetWidth;
   b.classList.add("show");
+  scheduleFit();
   clearTimeout(bannerTimer);
-  bannerTimer=setTimeout(function(){b.classList.remove("show");},ms||5200);
+  bannerTimer=setTimeout(function(){b.classList.remove("show");scheduleFit();},ms||5200);
 }
 function celebrate(ev,year){
   var kind=(ev&&ev.kind)||"week";
@@ -475,11 +473,12 @@ var lastPreKey=null;
 function fmtLeft(s){return pad(Math.floor(s/3600))+":"+pad(Math.floor(s%3600/60))+":"+pad(s%60);}
 function updateAlert(P,tz,now,secLeft){
   var el=$("alert");
+  var was=el.classList.contains("show");
   if(secLeft>0&&secLeft<=3600){
     var ev=nextDayEvent(P,tz,now,secLeft);
     if(ev){
       $("alertText").textContent="距 "+ev.title+" 还有 "+fmtLeft(secLeft);
-      el.classList.add("show");
+      if(!was){el.classList.add("show");scheduleFit();}
       if(lastPreKey!==ev.key){
         lastPreKey=ev.key;
         showBanner(ev.title,"还有 "+fmtLeft(secLeft),6000);
@@ -487,7 +486,7 @@ function updateAlert(P,tz,now,secLeft){
       return;
     }
   }
-  el.classList.remove("show");
+  if(was){el.classList.remove("show");scheduleFit();}
 }
 
 /* ---------------- confetti ---------------- */
