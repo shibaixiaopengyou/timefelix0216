@@ -177,13 +177,13 @@ body[data-theme="pink"]{--bg:#190b1c;--fg:#ff65dc;--muted:#e7b4df;--panel:#29152
     <div class="field"><label>日期</label><select id="dateformat"><option value="zh">中文</option><option value="en">英文</option><option value="full">完整英文</option></select></div>
   </div>
   <div class="field"><label>时区</label><select id="tz"></select></div>
-  <div class="field"><label>自定义时间（到点提醒）</label>
+  <div class="field"><label>自定义时间（时间回溯，过去 / 未来都能设）</label>
     <input type="datetime-local" id="customTime" aria-label="自定义时间">
-    <input type="text" id="customLabel" placeholder="名称，例如 考试 / 生日（可选）" maxlength="24">
     <div class="preview-row">
-      <button type="button" id="btnCustomSave">设置</button>
-      <button type="button" id="btnCustomClear">清除</button>
+      <button type="button" id="btnCustomSave">应用时间回溯</button>
+      <button type="button" id="btnCustomClear">恢复真实时间</button>
     </div>
+    <div class="device-info" id="travelStatus" style="display:none"></div>
   </div>
   <div class="field"><label>时钟配色</label><div class="swatches" id="swatches"></div></div>
   <div class="field toggle-row"><label style="margin:0">跨周 / 跨月 / 跨年动画</label><input type="checkbox" id="celebrate"></div>
@@ -260,7 +260,7 @@ var ZONES=[
 var S={
   theme:store.get("theme","amoled"),font:store.get("font","Inter"),anim:store.get("anim","blur"),
   format:store.get("format","24"),seconds:store.get("seconds","yes"),dateformat:store.get("dateformat","zh"),
-  tz:store.get("tz","local"),color:store.get("color",""),celebrate:store.get("celebrate",true),custom:store.get("custom",null),offsetMs:0
+  tz:store.get("tz","local"),color:store.get("color",""),celebrate:store.get("celebrate",true),travelOffset:store.get("travelOffset",0),offsetMs:0
 };
 
 var timeEl=$("time"),periodEl=$("period"),dateEl=$("date"),metaEl=$("meta"),dayfill=$("dayfill"),cdEl=$("countdown");
@@ -268,11 +268,12 @@ var panel=$("panel"),fx=$("fx");
 var alertCountEl=$("alertCount"),bannerCountEl=$("bannerCount");
 var timeDisp={el:timeEl,slots:[]},alertDisp={el:alertCountEl,slots:[]},bannerDisp={el:bannerCountEl,slots:[]};
 var customCountEl=$("customCount");var customDisp={el:customCountEl,slots:[]};
-var customArmed=false;var customState="";
+var customState="";
 var lastDateKey=null;var lastTzKey="";var syncText="";
 
 function pad(n){return n<10?"0"+n:""+n;}
 function tzName(){return S.tz==="local"?(Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC"):S.tz;}
+function nowDate(){return new Date(Date.now()+S.offsetMs+S.travelOffset);}
 function zonedParts(d,tz){
   var f=new Intl.DateTimeFormat("en-US",{timeZone:tz,hour12:false,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});
   var o={};f.formatToParts(d).forEach(function(p){o[p.type]=p.value;});
@@ -521,39 +522,37 @@ function checkCelebration(P,tz,now){
 }
 var lastPreKey=null;
 function fmtLeft(s){return pad(Math.floor(s/3600))+":"+pad(Math.floor(s%3600/60))+":"+pad(s%60);}
+function humanOffset(ms){
+  var s=Math.round(Math.abs(ms)/1000);
+  var d=Math.floor(s/86400);s-=d*86400;
+  var h=Math.floor(s/3600);s-=h*3600;
+  var m=Math.floor(s/60);var sec=s%60;
+  var out=[];
+  if(d)out.push(d+"天");
+  if(h)out.push(h+"小时");
+  if(m)out.push(m+"分钟");
+  if(sec&&!d)out.push(sec+"秒");
+  return out.length?out.join(""):"0秒";
+}
 function updateCustom(now){
   var line=$("customLine");
-  var c=S.custom;
-  if(!c||!c.ts){if(customState!=="hidden"){customState="hidden";line.style.display="none";scheduleFit();}return;}
-  var nowMs=now.getTime();
-  var label=c.label||"自定义时间";
-  if(nowMs<c.ts){
-    var left=Math.max(1,Math.ceil((c.ts-nowMs)/1000));
-    if(customState!=="counting"){customState="counting";line.style.display="";scheduleFit();}
-    $("customLabelOut").textContent="⏰ 距 "+label+" 还有";
-    updateInto(customDisp,fmtLeft(left));
-  }else{
-    if(customArmed){customArmed=false;celebrate({kind:"festival",main:label+" 到了",sub:"TIME'S UP"},now.getFullYear());}
-    if(customState!=="done"){customState="done";line.style.display="";scheduleFit();}
-    $("customLabelOut").textContent="⏰ "+label+" 时间已到";
-    updateInto(customDisp,"");
+  var st=$("travelStatus");
+  if(!S.travelOffset){
+    if(customState!=="hidden"){customState="hidden";line.style.display="none";scheduleFit();}
+    if(st&&st.style.display!=="none")st.style.display="none";
+    return;
   }
+  var absMs=Math.abs(S.travelOffset);
+  var secs=Math.max(0,Math.floor(absMs/1000));
+  var days=Math.floor(secs/86400);
+  if(customState!=="shown"){customState="shown";line.style.display="";scheduleFit();}
+  $("customLabelOut").textContent="⏪ 时间回溯 "+(S.travelOffset<0?"−":"+")+(days?days+"天 ":"");
+  updateInto(customDisp,fmtLeft(secs%86400));
+  if(st){st.style.display="";st.textContent="与真实时间相差："+(S.travelOffset<0?"慢 ":"快 ")+humanOffset(absMs);}
 }
 function updateAlert(P,tz,now,secLeft){
   var el=$("alert");
   var was=el.classList.contains("show");
-  var cu=S.custom;
-  if(cu&&cu.ts){
-    var left=Math.round((cu.ts-now.getTime())/1000);
-    if(left>0&&left<=3600){
-      $("alertLabel").textContent="距 "+(cu.label||"自定义时间")+" 还有";
-      updateInto(alertDisp,fmtLeft(left));
-      if(!was){el.classList.add("show");scheduleFit();}
-      var ck="custom-"+cu.ts;
-      if(lastPreKey!==ck){lastPreKey=ck;showBanner(cu.label||"自定义时间","还有",fmtLeft(left),6000);}
-      return;
-    }
-  }
   if(secLeft>0&&secLeft<=3600){
     var ev=nextDayEvent(P,tz,now,secLeft);
     if(ev){
@@ -642,7 +641,7 @@ function render(now){
   checkCelebration(P,tz,now);
 }
 function loop(){
-  var now=new Date(Date.now()+S.offsetMs);
+  var now=nowDate();
   render(now);
   setTimeout(loop,1000-now.getMilliseconds()+6);
 }
@@ -682,7 +681,7 @@ function bindUI(){
   $("format").addEventListener("change",function(e){S.format=e.target.value;store.set("format",S.format);timeDisp.slots=[];scheduleFit();});
   $("seconds").addEventListener("change",function(e){S.seconds=e.target.value;store.set("seconds",S.seconds);timeDisp.slots=[];scheduleFit();});
   $("dateformat").addEventListener("change",function(e){S.dateformat=e.target.value;store.set("dateformat",S.dateformat);});
-  $("tz").addEventListener("change",function(e){S.tz=e.target.value;store.set("tz",S.tz);lastTzKey="";lastDateKey=null;if(S.custom&&S.custom.ts)$("customTime").value=tsToInput(S.custom.ts,tzName());});
+  $("tz").addEventListener("change",function(e){S.tz=e.target.value;store.set("tz",S.tz);lastTzKey="";lastDateKey=null;$("customTime").value=tsToInput(nowDate().getTime(),tzName());});
   $("celebrate").addEventListener("change",function(e){S.celebrate=e.target.checked;store.set("celebrate",S.celebrate);});
   $("swatches").addEventListener("click",function(e){
     var b=e.target.closest(".swatch");if(!b)return;
@@ -694,7 +693,7 @@ function bindUI(){
     var open=(typeof force==="boolean")?force:!panel.classList.contains("open");
     panel.classList.toggle("open",open);
     panel.setAttribute("aria-hidden",open?"false":"true");
-    if(open)updateDevice();
+    if(open){updateDevice();$("customTime").value=tsToInput(nowDate().getTime(),tzName());}
   }
   $("stage").addEventListener("dblclick",toggleFs);
   $("btnFull").addEventListener("click",toggleFs);
@@ -711,18 +710,17 @@ function bindUI(){
   });
   $("btnCustomSave").addEventListener("click",function(){
     var ts=parseCustom($("customTime").value,tzName());
-    if(!ts){showBanner("自定义时间","请先选择日期和时间","",3000);return;}
-    if(ts<=Date.now()){showBanner("时间已过","请选择未来的时间","",3000);return;}
-    var label=($("customLabel").value||"").trim()||"自定义时间";
-    S.custom={ts:ts,label:label};store.set("custom",S.custom);
-    customArmed=true;customState="";
-    updateCustom(new Date(Date.now()+S.offsetMs));
+    if(!ts){showBanner("时间回溯","请先选择日期和时间","",3000);return;}
+    S.travelOffset=ts-(Date.now()+S.offsetMs);
+    store.set("travelOffset",S.travelOffset);
+    customState="";lastDateKey=null;lastPreKey=null;
+    scheduleFit();
   });
   $("btnCustomClear").addEventListener("click",function(){
-    S.custom=null;store.set("custom",null);
-    customArmed=false;customState="";
-    $("customTime").value="";$("customLabel").value="";
-    updateCustom(new Date(Date.now()+S.offsetMs));
+    S.travelOffset=0;store.set("travelOffset",0);
+    customState="";lastDateKey=null;lastPreKey=null;
+    $("customTime").value=tsToInput(nowDate().getTime(),tzName());
+    scheduleFit();
   });
   $("btnSync").addEventListener("click",function(){syncClock();});
   document.addEventListener("keydown",function(e){
@@ -753,11 +751,7 @@ function init(){
   buildSelects();
   setSelects();
   applyTheme();applyFont();applyAnim();applyColor();
-  if(S.custom&&S.custom.ts){
-    $("customTime").value=tsToInput(S.custom.ts,tzName());
-    $("customLabel").value=S.custom.label||"";
-  }
-  customArmed=!!(S.custom&&S.custom.ts&&S.custom.ts>Date.now());
+  $("customTime").value=tsToInput(nowDate().getTime(),tzName());
   bindUI();
   buildInto(timeDisp,"00:00:00");
   fitTime();
