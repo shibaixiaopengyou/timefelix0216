@@ -43,12 +43,12 @@ body.fullscreen .meta,body.fullscreen .author,body.fullscreen .extra{opacity:.35
 body.fullscreen .stage{gap:3vh}
 
 /* ---- digit transitions ---- */
-.time{--in:fx-in-blur;--out:fx-out-blur}
-.time[data-anim="fade"]{--in:fx-in-fade;--out:fx-out-fade}
-.time[data-anim="slide"]{--in:fx-in-slide;--out:fx-out-slide}
-.time[data-anim="flip"]{--in:fx-in-flip;--out:fx-out-flip}
-.time[data-anim="scale"]{--in:fx-in-scale;--out:fx-out-scale}
-.time[data-anim="none"]{--in:none;--out:none}
+.digits{--in:fx-in-blur;--out:fx-out-blur}
+.digits[data-anim="fade"]{--in:fx-in-fade;--out:fx-out-fade}
+.digits[data-anim="slide"]{--in:fx-in-slide;--out:fx-out-slide}
+.digits[data-anim="flip"]{--in:fx-in-flip;--out:fx-out-flip}
+.digits[data-anim="scale"]{--in:fx-in-scale;--out:fx-out-scale}
+.digits[data-anim="none"]{--in:none;--out:none}
 .slot .in{animation:var(--in) .5s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity,filter}
 .slot .out{animation:var(--out) .5s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity,filter}
 @keyframes fx-in-blur{from{opacity:0;filter:blur(14px);transform:translateY(.30em) scale(1.04)}to{opacity:1;filter:blur(0);transform:none}}
@@ -97,6 +97,7 @@ body.fullscreen .stage{gap:3vh}
 .alert{display:none;align-items:center;gap:9px;padding:8px 16px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:clamp(11px,1.5vw,15px);letter-spacing:.04em;color:var(--fg);box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:min(92vw,760px);text-align:center;line-height:1.4}
 .alert.show{display:flex;animation:alertIn .4s ease both}
 @keyframes alertIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.alert .digits,.banner-sub .digits{margin-left:.45em}
 .alert-dot{width:8px;height:8px;border-radius:50%;background:var(--fg);box-shadow:0 0 10px var(--fg);animation:alertPulse 1.4s ease-in-out infinite;flex:0 0 auto}
 @keyframes alertPulse{0%,100%{opacity:.35}50%{opacity:1}}
 
@@ -139,16 +140,16 @@ body[data-theme="pink"]{--bg:#190b1c;--fg:#ff65dc;--muted:#e7b4df;--panel:#29152
 </header>
 
 <main class="stage" id="stage">
-  <div class="alert" id="alert" aria-live="polite"><span class="alert-dot"></span><span id="alertText"></span></div>
+  <div class="alert" id="alert" aria-live="polite"><span class="alert-dot"></span><span id="alertLabel"></span><span class="digits" id="alertCount"></span></div>
   <div class="clock">
-    <div class="time" id="time" data-anim="blur">00:00:00</div>
+    <div class="time digits" id="time" data-anim="blur">00:00:00</div>
     <div class="period" id="period"></div>
   </div>
   <div class="date" id="date"></div>
   <div class="meta" id="meta"></div>
   <div class="daybar"><i id="dayfill"></i></div>
   <div class="countdown" id="countdown"></div>
-  <div class="banner" id="banner" aria-live="polite"><div class="banner-main" id="bannerMain"></div><div class="banner-sub" id="bannerSub"></div></div>
+  <div class="banner" id="banner" aria-live="polite"><div class="banner-main" id="bannerMain"></div><div class="banner-sub"><span id="bannerSub"></span><span class="digits" id="bannerCount"></span></div></div>
   <div class="author">Designed by Felix</div>
   <div class="extra">DIGITAL CLOCK · REAL TIME</div>
 </main>
@@ -253,7 +254,9 @@ var S={
 
 var timeEl=$("time"),periodEl=$("period"),dateEl=$("date"),metaEl=$("meta"),dayfill=$("dayfill"),cdEl=$("countdown");
 var panel=$("panel"),fx=$("fx");
-var curSlots=[];var lastDateKey=null;var lastTzKey="";var syncText="";
+var alertCountEl=$("alertCount"),bannerCountEl=$("bannerCount");
+var timeDisp={el:timeEl,slots:[]},alertDisp={el:alertCountEl,slots:[]},bannerDisp={el:bannerCountEl,slots:[]};
+var lastDateKey=null;var lastTzKey="";var syncText="";
 
 function pad(n){return n<10?"0"+n:""+n;}
 function tzName(){return S.tz==="local"?(Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC"):S.tz;}
@@ -281,9 +284,9 @@ function offsetLabel(tz){
 }
 
 /* ---------------- digit rendering ---------------- */
-function buildTime(text){
-  curSlots=[];
-  timeEl.textContent="";
+function buildInto(disp,text){
+  disp.slots=[];
+  disp.el.textContent="";
   var frag=document.createDocumentFragment();
   for(var i=0;i<text.length;i++){
     var ch=text.charAt(i);
@@ -292,10 +295,21 @@ function buildTime(text){
       var w=document.createElement("span");w.className="slot";
       var d=document.createElement("span");d.className="d cur";d.textContent=ch;
       w.appendChild(d);frag.appendChild(w);
-      curSlots.push({el:w,cur:d,ch:ch});
+      disp.slots.push({el:w,cur:d,ch:ch});
     }
   }
-  timeEl.appendChild(frag);
+  disp.el.appendChild(frag);
+}
+function updateInto(disp,text){
+  var chars=text.replace(/:/g,"").length;
+  if(disp.slots.length!==chars){buildInto(disp,text);return true;}
+  var ti=0;
+  for(var i=0;i<text.length;i++){
+    var ch=text.charAt(i);
+    if(ch===":")continue;
+    setDigit(disp.slots[ti++],ch);
+  }
+  return false;
 }
 function setDigit(slot,ch){
   if(slot.ch===ch)return;
@@ -432,10 +446,12 @@ var CELE_META={
   festival:{main:"节日快乐",sub:"FESTIVAL"}
 };
 var bannerTimer=null;
-function showBanner(main,sub,ms){
+function showBanner(main,sub,count,ms){
   var b=$("banner");
   $("bannerMain").textContent=main;
   $("bannerSub").textContent=sub||"";
+  updateInto(bannerDisp,count||"");
+  bannerCountEl.style.display=count?"":"none";
   b.classList.remove("show");
   void b.offsetWidth;
   b.classList.add("show");
@@ -448,7 +464,7 @@ function celebrate(ev,year){
   var meta=CELE_META[kind]||CELE_META.week;
   var main=(ev&&ev.main)||meta.main;
   var sub=(ev&&ev.sub)||meta.sub;
-  showBanner(main,sub+(year?(" · "+year):""),5200);
+  showBanner(main,sub+(year?(" · "+year):""),"",5200);
   confetti(kind==="year"?340:(kind==="month"||kind==="festival"?250:170));
   if(kind==="year"){
     setTimeout(function(){confetti(220);},1100);
@@ -477,11 +493,12 @@ function updateAlert(P,tz,now,secLeft){
   if(secLeft>0&&secLeft<=3600){
     var ev=nextDayEvent(P,tz,now,secLeft);
     if(ev){
-      $("alertText").textContent="距 "+ev.title+" 还有 "+fmtLeft(secLeft);
+      $("alertLabel").textContent="距 "+ev.title+" 还有";
+      updateInto(alertDisp,fmtLeft(secLeft));
       if(!was){el.classList.add("show");scheduleFit();}
       if(lastPreKey!==ev.key){
         lastPreKey=ev.key;
-        showBanner(ev.title,"还有 "+fmtLeft(secLeft),6000);
+        showBanner(ev.title,"还有",fmtLeft(secLeft),6000);
       }
       return;
     }
@@ -545,16 +562,7 @@ function render(now){
   var period=is12?(h>=12?"PM":"AM"):"";
   if(is12)h=h%12||12;
   var str=pad(h)+":"+pad(P.mi)+(S.seconds==="yes"?":"+pad(P.s):"");
-  var digits=str.replace(/:/g,"").length;
-  if(curSlots.length!==digits){buildTime(str);scheduleFit();}
-  else{
-    var ti=0;
-    for(var i=0;i<str.length;i++){
-      var ch=str.charAt(i);
-      if(ch===":")continue;
-      setDigit(curSlots[ti++],ch);
-    }
-  }
+  if(updateInto(timeDisp,str))scheduleFit();
   periodEl.textContent=period;
   dateEl.textContent=formatDate(now,tz);
   var wk=isoWeek(P.y,P.mo,P.d),doy=dayOfYear(P.y,P.mo,P.d);
@@ -577,7 +585,10 @@ function loop(){
 /* ---------------- UI ---------------- */
 function applyTheme(){document.body.dataset.theme=S.theme;$("theme").value=S.theme;}
 function applyFont(){document.documentElement.style.setProperty("--font",FONT_MAP[S.font]||"system-ui,sans-serif");$("font").value=S.font;}
-function applyAnim(){$("anim").value=S.anim;timeEl.dataset.anim=S.anim;}
+function applyAnim(){
+  $("anim").value=S.anim;
+  Array.prototype.forEach.call(document.querySelectorAll(".digits"),function(el){el.dataset.anim=S.anim;});
+}
 function applyColor(){
   if(S.color){document.body.style.setProperty("--fg",S.color);}else{document.body.style.removeProperty("--fg");}
   Array.prototype.forEach.call(document.querySelectorAll(".swatch"),function(el){el.classList.toggle("active",el.dataset.color===S.color);});
@@ -603,8 +614,8 @@ function bindUI(){
   $("theme").addEventListener("change",function(e){S.theme=e.target.value;store.set("theme",S.theme);applyTheme();});
   $("font").addEventListener("change",function(e){S.font=e.target.value;store.set("font",S.font);applyFont();scheduleFit();});
   $("anim").addEventListener("change",function(e){S.anim=e.target.value;store.set("anim",S.anim);applyAnim();});
-  $("format").addEventListener("change",function(e){S.format=e.target.value;store.set("format",S.format);curSlots=[];scheduleFit();});
-  $("seconds").addEventListener("change",function(e){S.seconds=e.target.value;store.set("seconds",S.seconds);curSlots=[];scheduleFit();});
+  $("format").addEventListener("change",function(e){S.format=e.target.value;store.set("format",S.format);timeDisp.slots=[];scheduleFit();});
+  $("seconds").addEventListener("change",function(e){S.seconds=e.target.value;store.set("seconds",S.seconds);timeDisp.slots=[];scheduleFit();});
   $("dateformat").addEventListener("change",function(e){S.dateformat=e.target.value;store.set("dateformat",S.dateformat);});
   $("tz").addEventListener("change",function(e){S.tz=e.target.value;store.set("tz",S.tz);lastTzKey="";lastDateKey=null;});
   $("celebrate").addEventListener("change",function(e){S.celebrate=e.target.checked;store.set("celebrate",S.celebrate);});
@@ -663,7 +674,7 @@ function init(){
   setSelects();
   applyTheme();applyFont();applyAnim();applyColor();
   bindUI();
-  buildTime("00:00:00");
+  buildInto(timeDisp,"00:00:00");
   fitTime();
   scheduleFit();
   syncClock();
