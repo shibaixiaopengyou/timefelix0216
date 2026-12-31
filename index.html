@@ -92,6 +92,14 @@ body.fullscreen .stage{gap:3vh}
 .banner-main{font-size:clamp(36px,10vw,150px);font-weight:600;letter-spacing:.02em;line-height:1.05;text-shadow:0 0 70px var(--fg)}
 .banner-sub{font-size:clamp(12px,2.4vw,26px);letter-spacing:.32em;color:var(--muted)}
 
+/* ---- pre-event alert ---- */
+.alert{position:fixed;top:62px;left:50%;transform:translateX(-50%) translateY(-8px);display:flex;align-items:center;gap:9px;padding:8px 16px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:13px;letter-spacing:.04em;z-index:8;opacity:0;pointer-events:none;transition:opacity .4s,transform .4s;color:var(--fg);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.alert.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.alert-dot{width:8px;height:8px;border-radius:50%;background:var(--fg);box-shadow:0 0 10px var(--fg);animation:alertPulse 1.4s ease-in-out infinite}
+@keyframes alertPulse{0%,100%{opacity:.35}50%{opacity:1}}
+body.fullscreen .alert{top:16px}
+body[data-device="phone"] .alert{top:54px;font-size:12px;padding:7px 12px;max-width:86vw}
+
 /* ---- device adaptations ---- */
 body[data-device="phone"] .brand{font-size:14px}
 body[data-device="phone"] .toolbar{padding:10px 12px}
@@ -171,6 +179,7 @@ body[data-theme="pink"]{--bg:#190b1c;--fg:#ff65dc;--muted:#e7b4df;--panel:#29152
     <button type="button" data-preview="week">预览 · 周</button>
     <button type="button" data-preview="month">预览 · 月</button>
     <button type="button" data-preview="year">预览 · 年</button>
+    <button type="button" data-preview="festival">预览 · 节日</button>
   </div>
   <div class="field sync-row">
     <button type="button" id="btnSync">重新校时</button><span id="syncStatus">—</span>
@@ -178,6 +187,7 @@ body[data-theme="pink"]{--bg:#190b1c;--fg:#ff65dc;--muted:#e7b4df;--panel:#29152
   <div class="device-info" id="deviceInfo"></div>
 </section>
 
+<div class="alert" id="alert" aria-live="polite"><span class="alert-dot"></span><span id="alertText"></span></div>
 <canvas id="fx"></canvas>
 <div class="banner" id="banner" aria-live="polite">
   <div class="banner-main" id="bannerMain"></div>
@@ -358,43 +368,115 @@ async function syncClock(){
   if(el)el.textContent=syncText;
 }
 
+/* ---------------- festivals & events ---------------- */
+var FIXED_HOLIDAYS={
+  "2-14":["情人节","情人节快乐","HAPPY VALENTINE'S DAY"],
+  "3-8":["妇女节","妇女节快乐","HAPPY WOMEN'S DAY"],
+  "4-1":["愚人节","愚人节快乐","APRIL FOOLS' DAY"],
+  "5-1":["劳动节","劳动节快乐","HAPPY LABOUR DAY"],
+  "6-1":["儿童节","儿童节快乐","HAPPY CHILDREN'S DAY"],
+  "9-10":["教师节","教师节快乐","HAPPY TEACHERS' DAY"],
+  "10-1":["国庆节","国庆快乐","HAPPY NATIONAL DAY"],
+  "12-24":["平安夜","平安夜快乐","MERRY CHRISTMAS EVE"],
+  "12-25":["圣诞节","圣诞快乐","MERRY CHRISTMAS"]
+};
+var LUNAR_HOLIDAYS={
+  "1-1":["春节","春节快乐","HAPPY SPRING FESTIVAL"],
+  "1-15":["元宵节","元宵节快乐","LANTERN FESTIVAL"],
+  "5-5":["端午节","端午安康","DRAGON BOAT FESTIVAL"],
+  "7-7":["七夕","七夕快乐","QIXI FESTIVAL"],
+  "8-15":["中秋节","中秋快乐","MID-AUTUMN FESTIVAL"],
+  "9-9":["重阳节","重阳安康","DOUBLE NINTH FESTIVAL"]
+};
+function lunarDate(date,tz){
+  try{
+    var f=new Intl.DateTimeFormat("en-US-u-ca-chinese",{timeZone:tz,month:"numeric",day:"numeric"});
+    var o={};
+    f.formatToParts(date).forEach(function(p){o[p.type]=p.value;});
+    if(!o.month||!o.day)return null;
+    if(/bis/i.test(o.month))return null;
+    return {m:parseInt(o.month,10),d:parseInt(o.day,10)};
+  }catch(e){return null;}
+}
+function eventForDate(y,mo,d,tz,ref){
+  var key=y+"-"+pad(mo)+"-"+pad(d);
+  var wd=new Date(Date.UTC(y,mo-1,d)).getUTCDay();
+  if(mo===1&&d===1)return {kind:"year",key:key,title:"元旦",main:"新年快乐",sub:"HAPPY NEW YEAR"};
+  var h=FIXED_HOLIDAYS[mo+"-"+d];
+  if(!h){var ld=lunarDate(ref,tz);if(ld)h=LUNAR_HOLIDAYS[ld.m+"-"+ld.d];}
+  if(h)return {kind:"festival",key:key,title:h[0],main:h[1],sub:h[2]};
+  if(d===1)return {kind:"month",key:key,title:"新的一个月",main:"新的一个月",sub:"A NEW MONTH"};
+  if(wd===1)return {kind:"week",key:key,title:"新的一周",main:"新的一周",sub:"A NEW WEEK"};
+  return null;
+}
+function nextDayEvent(P,tz,now,secLeft){
+  var d=new Date(Date.UTC(P.y,P.mo-1,P.d+1));
+  var y=d.getUTCFullYear(),mo=d.getUTCMonth()+1,dd=d.getUTCDate();
+  var ref=new Date(now.getTime()+(secLeft+43200)*1000);
+  return eventForDate(y,mo,dd,tz,ref);
+}
+
 /* ---------------- celebration ---------------- */
 var CELE_META={
   week:{main:"新的一周",sub:"A NEW WEEK"},
   month:{main:"新的一个月",sub:"A NEW MONTH"},
-  year:{main:"新年快乐",sub:"HAPPY NEW YEAR"}
+  year:{main:"新年快乐",sub:"HAPPY NEW YEAR"},
+  festival:{main:"节日快乐",sub:"FESTIVAL"}
 };
-function celebrate(type,year){
-  var meta=CELE_META[type]||CELE_META.week;
+var bannerTimer=null;
+function showBanner(main,sub,ms){
   var b=$("banner");
-  $("bannerMain").textContent=meta.main;
-  $("bannerSub").textContent=meta.sub+(year?(" · "+year):"");
+  $("bannerMain").textContent=main;
+  $("bannerSub").textContent=sub||"";
   b.classList.remove("show");
   void b.offsetWidth;
   b.classList.add("show");
-  confetti(type==="year"?340:(type==="month"?240:170));
-  if(type==="year"){
+  clearTimeout(bannerTimer);
+  bannerTimer=setTimeout(function(){b.classList.remove("show");},ms||5200);
+}
+function celebrate(ev,year){
+  var kind=(ev&&ev.kind)||"week";
+  var meta=CELE_META[kind]||CELE_META.week;
+  var main=(ev&&ev.main)||meta.main;
+  var sub=(ev&&ev.sub)||meta.sub;
+  showBanner(main,sub+(year?(" · "+year):""),5200);
+  confetti(kind==="year"?340:(kind==="month"||kind==="festival"?250:170));
+  if(kind==="year"){
     setTimeout(function(){confetti(220);},1100);
     setTimeout(function(){confetti(260);},2300);
     setTimeout(function(){confetti(180);},3600);
-  }else if(type==="month"){
+  }else if(kind==="month"||kind==="festival"){
     setTimeout(function(){confetti(140);},1200);
   }
-  setTimeout(function(){b.classList.remove("show");},5200);
 }
-function checkCelebration(P){
+function checkCelebration(P,tz,now){
   var key=P.y+"-"+pad(P.mo)+"-"+pad(P.d);
   if(lastDateKey===null){lastDateKey=key;return;}
   if(lastDateKey===key)return;
   lastDateKey=key;
   if(!S.celebrate)return;
   if(store.get("celebrated-"+key,false))return;
-  var wd=new Date(Date.UTC(P.y,P.mo-1,P.d)).getUTCDay();
-  var type=null;
-  if(P.mo===1&&P.d===1)type="year";
-  else if(P.d===1)type="month";
-  else if(wd===1)type="week";
-  if(type){store.set("celebrated-"+key,true);celebrate(type,P.y);}
+  var ref=new Date(now.getTime()+43200*1000);
+  var ev=eventForDate(P.y,P.mo,P.d,tz,ref);
+  if(ev){store.set("celebrated-"+key,true);celebrate(ev,P.y);}
+}
+var lastPreKey=null;
+function fmtLeft(s){return pad(Math.floor(s/3600))+":"+pad(Math.floor(s%3600/60))+":"+pad(s%60);}
+function updateAlert(P,tz,now,secLeft){
+  var el=$("alert");
+  if(secLeft>0&&secLeft<=3600){
+    var ev=nextDayEvent(P,tz,now,secLeft);
+    if(ev){
+      $("alertText").textContent="距 "+ev.title+" 还有 "+fmtLeft(secLeft);
+      el.classList.add("show");
+      if(lastPreKey!==ev.key){
+        lastPreKey=ev.key;
+        showBanner(ev.title,"还有 "+fmtLeft(secLeft),6000);
+      }
+      return;
+    }
+  }
+  el.classList.remove("show");
 }
 
 /* ---------------- confetti ---------------- */
@@ -472,8 +554,9 @@ function render(now){
   dayfill.style.width=(frac*100).toFixed(2)+"%";
   var rem=86400-secs;
   cdEl.textContent="今日 "+(frac*100).toFixed(2)+"% · 距午夜 "+pad(Math.floor(rem/3600))+":"+pad(Math.floor(rem%3600/60))+":"+pad(rem%60)+(syncText?(" · "+syncText):"");
-  if(tz!==lastTzKey){lastTzKey=tz;lastDateKey=null;}
-  checkCelebration(P);
+  if(tz!==lastTzKey){lastTzKey=tz;lastDateKey=null;lastPreKey=null;}
+  updateAlert(P,tz,now,rem);
+  checkCelebration(P,tz,now);
 }
 function loop(){
   var now=new Date(Date.now()+S.offsetMs);
@@ -532,7 +615,12 @@ function bindUI(){
   Array.prototype.forEach.call(document.querySelectorAll("[data-preview]"),function(b){
     b.addEventListener("click",function(){
       var t=b.dataset.preview;
-      celebrate(t,new Date().getFullYear());
+      var ev;
+      if(t==="week")ev={kind:"week",main:"新的一周",sub:"A NEW WEEK"};
+      else if(t==="month")ev={kind:"month",main:"新的一个月",sub:"A NEW MONTH"};
+      else if(t==="year")ev={kind:"year",main:"新年快乐",sub:"HAPPY NEW YEAR"};
+      else ev={kind:"festival",main:"春节快乐",sub:"HAPPY SPRING FESTIVAL"};
+      celebrate(ev,new Date().getFullYear());
     });
   });
   $("btnSync").addEventListener("click",function(){syncClock();});
