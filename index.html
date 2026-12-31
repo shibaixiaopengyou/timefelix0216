@@ -69,7 +69,9 @@ body.fullscreen .stage{gap:3vh}
 .panel-head strong{font-size:15px;letter-spacing:.05em}
 .field{margin:10px 0}
 .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;letter-spacing:.04em}
-.field select,.field input[type=text]{width:100%}
+.field select,.field input[type=text],.field input[type=datetime-local]{width:100%}
+.field input[type=text],.field input[type=datetime-local]{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-family:var(--font);font-size:13px;margin-bottom:8px}
+.custom{display:flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid var(--line);border-radius:99px;background:var(--panel);font-size:clamp(12px,1.6vw,18px);letter-spacing:.03em;color:var(--fg);max-width:92vw;text-align:center}
 .row3{display:flex;gap:8px}
 .row3 .field{flex:1;min-width:0}
 .row3 select{width:100%;padding:8px 6px;font-size:12px}
@@ -149,6 +151,7 @@ body[data-theme="pink"]{--bg:#190b1c;--fg:#ff65dc;--muted:#e7b4df;--panel:#29152
   <div class="meta" id="meta"></div>
   <div class="daybar"><i id="dayfill"></i></div>
   <div class="countdown" id="countdown"></div>
+  <div class="custom" id="customLine" style="display:none"><span id="customLabelOut"></span><span class="digits" id="customCount"></span></div>
   <div class="banner" id="banner" aria-live="polite"><div class="banner-main" id="bannerMain"></div><div class="banner-sub"><span id="bannerSub"></span><span class="digits" id="bannerCount"></span></div></div>
   <div class="author">Designed by Felix</div>
   <div class="extra">DIGITAL CLOCK · REAL TIME</div>
@@ -174,6 +177,14 @@ body[data-theme="pink"]{--bg:#190b1c;--fg:#ff65dc;--muted:#e7b4df;--panel:#29152
     <div class="field"><label>日期</label><select id="dateformat"><option value="zh">中文</option><option value="en">英文</option><option value="full">完整英文</option></select></div>
   </div>
   <div class="field"><label>时区</label><select id="tz"></select></div>
+  <div class="field"><label>自定义时间（到点提醒）</label>
+    <input type="datetime-local" id="customTime" aria-label="自定义时间">
+    <input type="text" id="customLabel" placeholder="名称，例如 考试 / 生日（可选）" maxlength="24">
+    <div class="preview-row">
+      <button type="button" id="btnCustomSave">设置</button>
+      <button type="button" id="btnCustomClear">清除</button>
+    </div>
+  </div>
   <div class="field"><label>时钟配色</label><div class="swatches" id="swatches"></div></div>
   <div class="field toggle-row"><label style="margin:0">跨周 / 跨月 / 跨年动画</label><input type="checkbox" id="celebrate"></div>
   <div class="field preview-row">
@@ -249,13 +260,15 @@ var ZONES=[
 var S={
   theme:store.get("theme","amoled"),font:store.get("font","Inter"),anim:store.get("anim","blur"),
   format:store.get("format","24"),seconds:store.get("seconds","yes"),dateformat:store.get("dateformat","zh"),
-  tz:store.get("tz","local"),color:store.get("color",""),celebrate:store.get("celebrate",true),offsetMs:0
+  tz:store.get("tz","local"),color:store.get("color",""),celebrate:store.get("celebrate",true),custom:store.get("custom",null),offsetMs:0
 };
 
 var timeEl=$("time"),periodEl=$("period"),dateEl=$("date"),metaEl=$("meta"),dayfill=$("dayfill"),cdEl=$("countdown");
 var panel=$("panel"),fx=$("fx");
 var alertCountEl=$("alertCount"),bannerCountEl=$("bannerCount");
 var timeDisp={el:timeEl,slots:[]},alertDisp={el:alertCountEl,slots:[]},bannerDisp={el:bannerCountEl,slots:[]};
+var customCountEl=$("customCount");var customDisp={el:customCountEl,slots:[]};
+var customArmed=false;var customState="";
 var lastDateKey=null;var lastTzKey="";var syncText="";
 
 function pad(n){return n<10?"0"+n:""+n;}
@@ -265,6 +278,27 @@ function zonedParts(d,tz){
   var o={};f.formatToParts(d).forEach(function(p){o[p.type]=p.value;});
   var h=parseInt(o.hour,10);if(h===24)h=0;
   return {y:parseInt(o.year,10),mo:parseInt(o.month,10),d:parseInt(o.day,10),h:h,mi:parseInt(o.minute,10),s:parseInt(o.second,10)};
+}
+function zonedToEpoch(y,mo,d,h,mi,tz){
+  var utc=Date.UTC(y,mo-1,d,h,mi,0);
+  for(var i=0;i<3;i++){
+    var P=zonedParts(new Date(utc),tz);
+    var asUTC=Date.UTC(P.y,P.mo-1,P.d,P.h,P.mi,P.s);
+    var diff=utc-asUTC;
+    var next=Date.UTC(y,mo-1,d,h,mi,0)+diff;
+    if(next===utc)break;
+    utc=next;
+  }
+  return utc;
+}
+function parseCustom(v,tz){
+  var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v||"");
+  if(!m)return null;
+  return zonedToEpoch(+m[1],+m[2],+m[3],+m[4],+m[5],tz);
+}
+function tsToInput(ts,tz){
+  var P=zonedParts(new Date(ts),tz);
+  return P.y+"-"+pad(P.mo)+"-"+pad(P.d)+"T"+pad(P.h)+":"+pad(P.mi);
 }
 function dayOfYear(y,m,d){return Math.floor((Date.UTC(y,m-1,d)-Date.UTC(y,0,1))/86400000)+1;}
 function isoWeek(y,m,d){
@@ -487,9 +521,39 @@ function checkCelebration(P,tz,now){
 }
 var lastPreKey=null;
 function fmtLeft(s){return pad(Math.floor(s/3600))+":"+pad(Math.floor(s%3600/60))+":"+pad(s%60);}
+function updateCustom(now){
+  var line=$("customLine");
+  var c=S.custom;
+  if(!c||!c.ts){if(customState!=="hidden"){customState="hidden";line.style.display="none";scheduleFit();}return;}
+  var nowMs=now.getTime();
+  var label=c.label||"自定义时间";
+  if(nowMs<c.ts){
+    var left=Math.max(1,Math.ceil((c.ts-nowMs)/1000));
+    if(customState!=="counting"){customState="counting";line.style.display="";scheduleFit();}
+    $("customLabelOut").textContent="⏰ 距 "+label+" 还有";
+    updateInto(customDisp,fmtLeft(left));
+  }else{
+    if(customArmed){customArmed=false;celebrate({kind:"festival",main:label+" 到了",sub:"TIME'S UP"},now.getFullYear());}
+    if(customState!=="done"){customState="done";line.style.display="";scheduleFit();}
+    $("customLabelOut").textContent="⏰ "+label+" 时间已到";
+    updateInto(customDisp,"");
+  }
+}
 function updateAlert(P,tz,now,secLeft){
   var el=$("alert");
   var was=el.classList.contains("show");
+  var cu=S.custom;
+  if(cu&&cu.ts){
+    var left=Math.round((cu.ts-now.getTime())/1000);
+    if(left>0&&left<=3600){
+      $("alertLabel").textContent="距 "+(cu.label||"自定义时间")+" 还有";
+      updateInto(alertDisp,fmtLeft(left));
+      if(!was){el.classList.add("show");scheduleFit();}
+      var ck="custom-"+cu.ts;
+      if(lastPreKey!==ck){lastPreKey=ck;showBanner(cu.label||"自定义时间","还有",fmtLeft(left),6000);}
+      return;
+    }
+  }
   if(secLeft>0&&secLeft<=3600){
     var ev=nextDayEvent(P,tz,now,secLeft);
     if(ev){
@@ -574,6 +638,7 @@ function render(now){
   cdEl.textContent="今日 "+(frac*100).toFixed(2)+"% · 距午夜 "+pad(Math.floor(rem/3600))+":"+pad(Math.floor(rem%3600/60))+":"+pad(rem%60)+(syncText?(" · "+syncText):"");
   if(tz!==lastTzKey){lastTzKey=tz;lastDateKey=null;lastPreKey=null;}
   updateAlert(P,tz,now,rem);
+  updateCustom(now);
   checkCelebration(P,tz,now);
 }
 function loop(){
@@ -617,7 +682,7 @@ function bindUI(){
   $("format").addEventListener("change",function(e){S.format=e.target.value;store.set("format",S.format);timeDisp.slots=[];scheduleFit();});
   $("seconds").addEventListener("change",function(e){S.seconds=e.target.value;store.set("seconds",S.seconds);timeDisp.slots=[];scheduleFit();});
   $("dateformat").addEventListener("change",function(e){S.dateformat=e.target.value;store.set("dateformat",S.dateformat);});
-  $("tz").addEventListener("change",function(e){S.tz=e.target.value;store.set("tz",S.tz);lastTzKey="";lastDateKey=null;});
+  $("tz").addEventListener("change",function(e){S.tz=e.target.value;store.set("tz",S.tz);lastTzKey="";lastDateKey=null;if(S.custom&&S.custom.ts)$("customTime").value=tsToInput(S.custom.ts,tzName());});
   $("celebrate").addEventListener("change",function(e){S.celebrate=e.target.checked;store.set("celebrate",S.celebrate);});
   $("swatches").addEventListener("click",function(e){
     var b=e.target.closest(".swatch");if(!b)return;
@@ -643,6 +708,21 @@ function bindUI(){
       else ev={kind:"festival",main:"春节快乐",sub:"HAPPY SPRING FESTIVAL"};
       celebrate(ev,new Date().getFullYear());
     });
+  });
+  $("btnCustomSave").addEventListener("click",function(){
+    var ts=parseCustom($("customTime").value,tzName());
+    if(!ts){showBanner("自定义时间","请先选择日期和时间","",3000);return;}
+    if(ts<=Date.now()){showBanner("时间已过","请选择未来的时间","",3000);return;}
+    var label=($("customLabel").value||"").trim()||"自定义时间";
+    S.custom={ts:ts,label:label};store.set("custom",S.custom);
+    customArmed=true;customState="";
+    updateCustom(new Date(Date.now()+S.offsetMs));
+  });
+  $("btnCustomClear").addEventListener("click",function(){
+    S.custom=null;store.set("custom",null);
+    customArmed=false;customState="";
+    $("customTime").value="";$("customLabel").value="";
+    updateCustom(new Date(Date.now()+S.offsetMs));
   });
   $("btnSync").addEventListener("click",function(){syncClock();});
   document.addEventListener("keydown",function(e){
@@ -673,6 +753,11 @@ function init(){
   buildSelects();
   setSelects();
   applyTheme();applyFont();applyAnim();applyColor();
+  if(S.custom&&S.custom.ts){
+    $("customTime").value=tsToInput(S.custom.ts,tzName());
+    $("customLabel").value=S.custom.label||"";
+  }
+  customArmed=!!(S.custom&&S.custom.ts&&S.custom.ts>Date.now());
   bindUI();
   buildInto(timeDisp,"00:00:00");
   fitTime();
