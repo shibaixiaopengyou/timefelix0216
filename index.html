@@ -37,9 +37,9 @@ select{appearance:auto}
 .countdown{color:var(--muted);font-size:clamp(11px,1.5vw,17px);opacity:.7;letter-spacing:.05em;text-align:center}
 .author{margin-top:12px;font-size:13px;color:var(--muted);opacity:.75;letter-spacing:1px}
 .extra{margin-top:6px;font-size:11px;color:var(--muted);opacity:.5;letter-spacing:2px}
-.hint{margin-top:10px;font-size:11px;color:var(--muted);opacity:.35;letter-spacing:.12em}
+.shortcut-hint{font-size:11px;color:var(--muted);opacity:.62;margin-top:10px;line-height:1.6;border-top:1px dashed var(--line);padding-top:10px}
 body.fullscreen .toolbar{display:none}
-body.fullscreen .meta,body.fullscreen .author,body.fullscreen .extra,body.fullscreen .hint{opacity:.35}
+body.fullscreen .meta,body.fullscreen .author,body.fullscreen .extra{opacity:.35}
 body.fullscreen .stage{gap:3vh}
 
 /* ---- digit transitions ---- */
@@ -108,7 +108,6 @@ body[data-device="phone"] .fullbtn{padding:9px 12px;font-size:12px}
 body[data-device="phone"] .date{letter-spacing:.2px}
 body[data-device="phone"] .daybar{width:78vw}
 body[data-device="phone"] .countdown{max-width:90vw}
-body[data-device="phone"] .hint{display:none}
 body[data-device="tablet"] .daybar{width:60vw}
 @media(max-width:420px){.brand{letter-spacing:0}.extra{letter-spacing:1px}}
 
@@ -150,7 +149,6 @@ body[data-theme="pink"]{--bg:#190b1c;--fg:#ff65dc;--muted:#e7b4df;--panel:#29152
   <div class="countdown" id="countdown"></div>
   <div class="author">Designed by Felix</div>
   <div class="extra">DIGITAL CLOCK · REAL TIME</div>
-  <div class="hint">双击全屏 · F 全屏 · S 设置</div>
 </main>
 
 <section class="panel" id="panel" aria-hidden="true">
@@ -184,6 +182,7 @@ body[data-theme="pink"]{--bg:#190b1c;--fg:#ff65dc;--muted:#e7b4df;--panel:#29152
   <div class="field sync-row">
     <button type="button" id="btnSync">重新校时</button><span id="syncStatus">—</span>
   </div>
+  <div class="shortcut-hint" id="shortcutHint">提示：双击画面切换全屏 · 按 F 键切换全屏 · 按 S 键开关设置</div>
   <div class="device-info" id="deviceInfo"></div>
 </section>
 
@@ -327,17 +326,29 @@ function updateDevice(){
   var label=t==="phone"?"手机":(t==="tablet"?"平板":"电脑");
   var info=$("deviceInfo");
   if(info)info.textContent="设备："+label+"（自动识别） · 屏幕 "+window.innerWidth+"×"+window.innerHeight+" · 视口 "+window.devicePixelRatio.toFixed(2)+"x";
+  var sh=$("shortcutHint");
+  if(sh)sh.style.display=(t==="phone")?"none":"block";
 }
 function fitTime(){
+  var st=$("stage");
   var full=document.body.classList.contains("fullscreen");
   var availW=window.innerWidth*(full?0.97:0.92);
   var availH=window.innerHeight*(full?0.62:0.44);
-  var prev=timeEl.style.fontSize;
   timeEl.style.fontSize="100px";
-  var w=timeEl.getBoundingClientRect().width||400;
-  var scale=Math.min(availW/w,availH/100);
-  timeEl.style.fontSize=Math.max(26,Math.min(300,Math.round(scale*100)))+"px";
-  if(!prev)timeEl.style.fontSize=timeEl.style.fontSize;
+  var w100=timeEl.getBoundingClientRect().width||400;
+  var pW=0;
+  if(periodEl.textContent)pW=periodEl.getBoundingClientRect().width+window.innerWidth*0.02;
+  var scale=Math.min((availW-pW)/w100,availH/100);
+  var size=Math.max(22,Math.min(300,Math.round(scale*100)));
+  timeEl.style.fontSize=size+"px";
+  for(var guard=0;guard<8;guard++){
+    var cw=timeEl.getBoundingClientRect().width+(periodEl.textContent?(periodEl.getBoundingClientRect().width+window.innerWidth*0.02):0);
+    var horiz=cw>st.clientWidth+2;
+    var vert=st.scrollHeight>st.clientHeight+4;
+    if(!horiz&&!vert)break;
+    size=Math.max(18,Math.floor(size*0.92));
+    timeEl.style.fontSize=size+"px";
+  }
 }
 var fitPending=false;
 function scheduleFit(){if(fitPending)return;fitPending=true;requestAnimationFrame(function(){fitPending=false;fitTime();});}
@@ -657,6 +668,7 @@ function init(){
   fitTime();
   scheduleFit();
   syncClock();
+  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){scheduleFit();});}
   loop();
 }
 init();
