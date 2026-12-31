@@ -353,7 +353,7 @@ async function syncClock(){
   }
   if(best){
     S.offsetMs=Math.round(best.off);
-    syncText="已校时 ±"+Math.max(1,Math.round(best.rtt/2))+"ms";
+    syncText="已校时（±0.5s）";
   }else{syncText="本机时间";}
   if(el)el.textContent=syncText;
 }
